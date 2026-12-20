@@ -57,7 +57,7 @@ const penpotProxy = createProxyMiddleware({
       if (ct.includes('text/html') && (req.url === '/' || req.url.startsWith('/?'))) {
         let html = responseBuffer.toString('utf8');
         html = html.replace('<title>Penpot | Full-stack design</title>', '<title>Pinport | Full-stack design</title>');
-        html = html.replace('</body>', '<script src="/pinport-brand.js?v=5" defer></script></body>');
+        html = html.replace('</body>', '<script src="/pinport-brand.js?v=6" defer></script></body>');
         return html;
       }
       return responseBuffer;
@@ -407,13 +407,30 @@ ${doc.html}
 const registerPinportRoutes = require('./pinport-routes');
 registerPinportRoutes(app, { rootDir: ROOT_DIR, exportsDir: EXPORTS_DIR, uploadsDir: UPLOADS_DIR, port: PORT });
 
-// Live Penpot files bridge for the Home Dashboard
+// Live Penpot files bridge + Trash/Restore/Delete for the Home Dashboard
+const PINPORT_TRASH_FILE = path.join(ROOT_DIR, '.trashed-pinport.json');
+function readPinportTrash() {
+  try {
+    return fs.existsSync(PINPORT_TRASH_FILE) ? JSON.parse(fs.readFileSync(PINPORT_TRASH_FILE, 'utf8')) : { trashed: [], deleted: [] };
+  } catch {
+    return { trashed: [], deleted: [] };
+  }
+}
+function writePinportTrash(data) {
+  fs.writeFileSync(PINPORT_TRASH_FILE, JSON.stringify(data, null, 2));
+}
+
 app.get('/api/pinport/live-files', async (_req, res) => {
   try {
-    const files = await penpotBridge.listLiveFiles();
-    res.json({ files });
+    const allFiles = await penpotBridge.listLiveFiles();
+    const state = readPinportTrash();
+    const trashedSet = new Set(state.trashed || []);
+    const deletedSet = new Set(state.deleted || []);
+    const files = allFiles.filter((f) => !trashedSet.has(f.id) && !deletedSet.has(f.id));
+    const trashedFiles = allFiles.filter((f) => trashedSet.has(f.id) && !deletedSet.has(f.id));
+    res.json({ files, trashedFiles });
   } catch (err) {
-    res.status(500).json({ error: err.message, files: [] });
+    res.status(500).json({ error: err.message, files: [], trashedFiles: [] });
   }
 });
 
@@ -424,6 +441,84 @@ app.post('/api/pinport/live-files', async (req, res) => {
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
+});
+
+app.post('/api/pinport/files/:id/trash', (req, res) => {
+  const state = readPinportTrash();
+  if (!state.trashed.includes(req.params.id)) state.trashed.push(req.params.id);
+  writePinportTrash(state);
+  res.json({ ok: true });
+});
+
+app.post('/api/pinport/files/:id/restore', (req, res) => {
+  const state = readPinportTrash();
+  state.trashed = (state.trashed || []).filter((x) => x !== req.params.id);
+  writePinportTrash(state);
+  res.json({ ok: true });
+});
+
+app.delete('/api/pinport/files/:id', async (req, res) => {
+  const state = readPinportTrash();
+  state.trashed = (state.trashed || []).filter((x) => x !== req.params.id);
+  if (!state.deleted.includes(req.params.id)) state.deleted.push(req.params.id);
+  writePinportTrash(state);
+  res.json({ ok: true });
+});
+
+// Shared Cross-Platform To-Do List API (Home Dashboard, PDF Studio, Pinport)
+const TODOS_FILE = path.join(ROOT_DIR, '.todos.json');
+function readTodos() {
+  try {
+    return fs.existsSync(TODOS_FILE) ? JSON.parse(fs.readFileSync(TODOS_FILE, 'utf8')) : [];
+  } catch {
+    return [];
+  }
+}
+function writeTodos(todos) {
+  fs.writeFileSync(TODOS_FILE, JSON.stringify(todos, null, 2));
+}
+
+app.get('/api/layera/todos', (_req, res) => {
+  res.json({ todos: readTodos() });
+});
+
+app.post('/api/layera/todos', (req, res) => {
+  const text = String(req.body?.text || '').trim();
+  if (!text) return res.status(400).json({ error: 'Task text is required' });
+  const todos = readTodos();
+  const item = {
+    id: `${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    text,
+    tag: String(req.body?.tag || 'General'),
+    done: false,
+    createdAt: Date.now(),
+  };
+  todos.unshift(item);
+  writeTodos(todos);
+  res.status(201).json({ ok: true, todo: item, todos });
+});
+
+app.put('/api/layera/todos/:id', (req, res) => {
+  const todos = readTodos();
+  const idx = todos.findIndex((t) => t.id === req.params.id);
+  if (idx === -1) return res.status(404).json({ error: 'Todo not found' });
+  if (typeof req.body?.done === 'boolean') todos[idx].done = req.body.done;
+  if (typeof req.body?.text === 'string' && req.body.text.trim()) todos[idx].text = req.body.text.trim();
+  if (typeof req.body?.tag === 'string') todos[idx].tag = req.body.tag;
+  writeTodos(todos);
+  res.json({ ok: true, todo: todos[idx], todos });
+});
+
+app.delete('/api/layera/todos/:id', (req, res) => {
+  const todos = readTodos().filter((t) => t.id !== req.params.id);
+  writeTodos(todos);
+  res.json({ ok: true, todos });
+});
+
+app.delete('/api/layera/todos', (_req, res) => {
+  const todos = readTodos().filter((t) => !t.done);
+  writeTodos(todos);
+  res.json({ ok: true, todos });
 });
 
 app.get('/api/layera/version', (_req, res) => {

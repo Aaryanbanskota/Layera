@@ -135,6 +135,23 @@
   pill.href = '/';
   pill.className = 'platform-back-pill';
   pill.title = 'Return to PDF Studio Platform';
-  pill.innerHTML = `<span class="p-logo-wrap"><img src="/logo-og.png" alt="Logo" /></span><span>← Layera</span>`;
+  pill.innerHTML = `<span class="p-logo-wrap"><img src="/logo-og.png" alt="Logo" /></span><span>← Go back to Layera</span>`;
   document.body.appendChild(pill);
+
+  const todoBtn = document.createElement('button');
+  todoBtn.type = 'button';
+  todoBtn.className = 'platform-back-pill';
+  todoBtn.style.left = '195px';
+  todoBtn.style.cursor = 'pointer';
+  todoBtn.title = 'Toggle Layera To-Do List';
+  todoBtn.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="#0d99ff" stroke-width="2" width="16" height="16"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg><span>To-Do</span>`;
+  todoBtn.addEventListener('click', () => {
+    if (window.LayeraTodo) window.LayeraTodo.toggle();
+  });
+  document.body.appendChild(todoBtn);
+
+  const todoScript = document.createElement('script');
+  todoScript.src = '/todo-widget.js';
+  todoScript.defer = true;
+  document.body.appendChild(todoScript);
 })();

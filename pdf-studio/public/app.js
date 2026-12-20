@@ -311,10 +311,12 @@
 
   async function loadPinportLiveFiles() {
     try {
-      const { files } = await api('/api/pinport/live-files');
+      const { files, trashedFiles } = await api('/api/pinport/live-files');
       state.pinportFiles = files || [];
+      state.trashedPinportFiles = trashedFiles || [];
     } catch {
       state.pinportFiles = [];
+      state.trashedPinportFiles = [];
     }
   }
 
@@ -498,7 +500,8 @@
       filesLabel.textContent = state.homeFilter === 'trash' ? 'Trash' : 'Recent Files';
     }
 
-    const trashedCount = state.docs.filter((d) => d.trashed).length;
+    const trashedPinport = state.trashedPinportFiles || [];
+    const trashedCount = state.docs.filter((d) => d.trashed).length + trashedPinport.length;
     ['trashCountBadge', 'macTrashBadge'].forEach((id) => {
       const badge = document.getElementById(id);
       if (badge) {
@@ -524,8 +527,19 @@
       projectName: f.projectName,
       _kind: 'pinport',
     }));
+    const trashedPinportItems = trashedPinport.map((f) => ({
+      slug: f.id,
+      title: f.name,
+      mode: 'penpot',
+      starred: false,
+      trashed: true,
+      pages: 1,
+      url: f.url,
+      projectName: f.projectName,
+      _kind: 'pinport',
+    }));
 
-    const combined = [...pinportItems, ...pdfItems];
+    const combined = [...pinportItems, ...trashedPinportItems, ...pdfItems];
     const filtered = combined.filter((d) => {
       if (state.homeFilter === 'trash') {
         if (!d.trashed) return false;
@@ -559,21 +573,19 @@
       card.dataset.starred = d.starred ? 'true' : 'false';
       card.dataset.trashed = d.trashed ? 'true' : 'false';
       let actionsHtml = '';
-      if (!isPinport) {
-        if (state.homeFilter === 'trash') {
-          actionsHtml = `
-            <div class="home-card-actions" style="opacity:1;">
-              <button class="home-card-action-btn" data-act="restore" title="Restore file">Restore</button>
-              <button class="home-card-action-btn danger" data-act="purge" title="Delete permanently">Delete</button>
-            </div>
-          `;
-        } else {
-          actionsHtml = `
-            <div class="home-card-actions">
-              <button class="home-card-action-btn danger" data-act="trash" title="Move to Trash">${TRASH_SVG}</button>
-            </div>
-          `;
-        }
+      if (state.homeFilter === 'trash') {
+        actionsHtml = `
+          <div class="home-card-actions" style="opacity:1;">
+            <button class="home-card-action-btn" data-act="restore" title="Restore file">Restore</button>
+            <button class="home-card-action-btn danger" data-act="purge" title="Delete permanently">Delete</button>
+          </div>
+        `;
+      } else {
+        actionsHtml = `
+          <div class="home-card-actions">
+            <button class="home-card-action-btn danger" data-act="trash" title="Move to Trash">${TRASH_SVG}</button>
+          </div>
+        `;
       }
       card.innerHTML = `
         <div class="home-file-thumb">
@@ -608,36 +620,45 @@
             renderHomeDashboard();
           });
         }
-        const trashBtn = card.querySelector('[data-act="trash"]');
-        if (trashBtn) {
-          trashBtn.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            animateFlyToTrash(card);
-            await api(`/api/docs/${encodeURIComponent(d.slug)}/trash`, { method: 'POST' });
-            setTimeout(async () => {
-              await loadDocsList(null, false);
-              showToast(`Moved "${d.title}" to Trash`);
-            }, 340);
-          });
-        }
-        const restoreBtn = card.querySelector('[data-act="restore"]');
-        if (restoreBtn) {
-          restoreBtn.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            await api(`/api/docs/${encodeURIComponent(d.slug)}/restore`, { method: 'POST' });
+      }
+      const trashBtn = card.querySelector('[data-act="trash"]');
+      if (trashBtn) {
+        trashBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          animateFlyToTrash(card);
+          const endpoint = isPinport
+            ? `/api/pinport/files/${encodeURIComponent(d.slug)}/trash`
+            : `/api/docs/${encodeURIComponent(d.slug)}/trash`;
+          await api(endpoint, { method: 'POST' });
+          setTimeout(async () => {
             await loadDocsList(null, false);
-            showToast(`Restored "${d.title}"`);
-          });
-        }
-        const purgeBtn = card.querySelector('[data-act="purge"]');
-        if (purgeBtn) {
-          purgeBtn.addEventListener('click', async (e) => {
-            e.stopPropagation();
-            await api(`/api/docs/${encodeURIComponent(d.slug)}`, { method: 'DELETE' });
-            await loadDocsList(null, false);
-            showToast(`Permanently deleted "${d.title}"`);
-          });
-        }
+            showToast(`Moved "${d.title}" to Trash`);
+          }, 340);
+        });
+      }
+      const restoreBtn = card.querySelector('[data-act="restore"]');
+      if (restoreBtn) {
+        restoreBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const endpoint = isPinport
+            ? `/api/pinport/files/${encodeURIComponent(d.slug)}/restore`
+            : `/api/docs/${encodeURIComponent(d.slug)}/restore`;
+          await api(endpoint, { method: 'POST' });
+          await loadDocsList(null, false);
+          showToast(`Restored "${d.title}"`);
+        });
+      }
+      const purgeBtn = card.querySelector('[data-act="purge"]');
+      if (purgeBtn) {
+        purgeBtn.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          const endpoint = isPinport
+            ? `/api/pinport/files/${encodeURIComponent(d.slug)}`
+            : `/api/docs/${encodeURIComponent(d.slug)}`;
+          await api(endpoint, { method: 'DELETE' });
+          await loadDocsList(null, false);
+          showToast(`Permanently deleted "${d.title}"`);
+        });
       }
       const openItem = () => {
         if (state.homeFilter === 'trash') return;
@@ -3292,9 +3313,11 @@
   if (btnClearTrashEl && clearTrashModal) {
     btnClearTrashEl.addEventListener('click', () => {
       const trashedDocs = state.docs.filter((d) => d.trashed);
-      if (!trashedDocs.length) return;
+      const trashedPinport = state.trashedPinportFiles || [];
+      const total = trashedDocs.length + trashedPinport.length;
+      if (!total) return;
       if (clearTrashDesc) {
-        clearTrashDesc.textContent = `This will permanently delete ${trashedDocs.length} file${trashedDocs.length === 1 ? '' : 's'} from Trash. This action cannot be undone.`;
+        clearTrashDesc.textContent = `This will permanently delete ${total} file${total === 1 ? '' : 's'} from Trash. This action cannot be undone.`;
       }
       clearTrashModal.classList.remove('hidden');
     });
@@ -3305,12 +3328,17 @@
   if (btnConfirmClearTrash) {
     btnConfirmClearTrash.addEventListener('click', async () => {
       const trashedDocs = state.docs.filter((d) => d.trashed);
+      const trashedPinport = state.trashedPinportFiles || [];
       for (const doc of trashedDocs) {
         await api(`/api/docs/${encodeURIComponent(doc.slug)}`, { method: 'DELETE' });
       }
+      for (const pf of trashedPinport) {
+        await api(`/api/pinport/files/${encodeURIComponent(pf.id)}`, { method: 'DELETE' });
+      }
       closeClearTrash();
       await loadDocsList(null, false);
-      showToast(`Permanently deleted ${trashedDocs.length} file${trashedDocs.length === 1 ? '' : 's'}`);
+      const total = trashedDocs.length + trashedPinport.length;
+      showToast(`Permanently deleted ${total} file${total === 1 ? '' : 's'}`);
     });
   }
 
@@ -3394,24 +3422,37 @@
         const isTrashed = fileCard.dataset.trashed === 'true';
         const isStarred = fileCard.dataset.starred === 'true';
 
-        if (isPinport) {
-          showContextMenu(e.clientX, e.clientY, [
-            { icon: 'edit', label: 'Open in Pinport', action: () => { window.location.href = fileCard.dataset.url; } },
-          ]);
-          return;
-        }
         if (isTrashed) {
           showContextMenu(e.clientX, e.clientY, [
             { icon: 'dup', label: 'Restore File', action: async () => {
-              await api(`/api/docs/${encodeURIComponent(slug)}/restore`, { method: 'POST' });
+              const endpoint = isPinport
+                ? `/api/pinport/files/${encodeURIComponent(slug)}/restore`
+                : `/api/docs/${encodeURIComponent(slug)}/restore`;
+              await api(endpoint, { method: 'POST' });
               await loadDocsList(null, false);
               showToast(`Restored "${title}"`);
             } },
             'sep',
             { icon: 'del', label: 'Delete Permanently', danger: true, action: async () => {
-              await api(`/api/docs/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+              const endpoint = isPinport
+                ? `/api/pinport/files/${encodeURIComponent(slug)}`
+                : `/api/docs/${encodeURIComponent(slug)}`;
+              await api(endpoint, { method: 'DELETE' });
               await loadDocsList(null, false);
               showToast(`Permanently deleted "${title}"`);
+            } },
+          ]);
+          return;
+        }
+        if (isPinport) {
+          showContextMenu(e.clientX, e.clientY, [
+            { icon: 'edit', label: 'Open in Pinport', action: () => { window.location.href = fileCard.dataset.url; } },
+            'sep',
+            { icon: 'del', label: 'Move to Trash', danger: true, action: async () => {
+              animateFlyToTrash(fileCard);
+              await api(`/api/pinport/files/${encodeURIComponent(slug)}/trash`, { method: 'POST' });
+              setTimeout(() => loadDocsList(null, false), 340);
+              showToast(`Moved "${title}" to Trash`);
             } },
           ]);
           return;
@@ -3909,6 +3950,11 @@
       showToast(`AI version retention set to ${aiVersionRetentionSelect.value} days`);
     });
   }
+
+  ['btnOpenTodoHome', 'btnOpenTodoMac', 'btnOpenTodoRail'].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener('click', () => window.LayeraTodo?.toggle());
+  });
 
   if (btnCopyMcpConfig && mcpConfigCode) {
     btnCopyMcpConfig.addEventListener('click', async () => {
