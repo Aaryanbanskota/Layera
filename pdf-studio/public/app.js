@@ -321,7 +321,8 @@
   function syncHorizontalCarousel(container, arrowBtn, dotsEl, itemCount = null) {
     if (!container) return;
     const count = itemCount !== null ? itemCount : container.children.length;
-    if (count === 0) {
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    if (count === 0 || maxScroll <= 8) {
       if (arrowBtn) arrowBtn.style.visibility = 'hidden';
       if (dotsEl) {
         dotsEl.innerHTML = '';
@@ -330,20 +331,15 @@
       return;
     }
     if (dotsEl) dotsEl.classList.remove('hidden');
-    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
-    const atEnd = maxScroll > 8 && container.scrollLeft >= maxScroll - 8;
+    const atEnd = container.scrollLeft >= maxScroll - 8;
     if (arrowBtn) {
       arrowBtn.textContent = atEnd ? '←' : '→';
       arrowBtn.title = atEnd ? 'Scroll back' : 'Scroll right';
-      arrowBtn.style.visibility = maxScroll > 8 ? 'visible' : 'hidden';
+      arrowBtn.style.visibility = 'visible';
     }
     if (dotsEl) {
-      const totalPages = maxScroll > 8
-        ? Math.max(2, Math.ceil(container.scrollWidth / Math.max(1, container.clientWidth)))
-        : 1;
-      const currentPage = maxScroll > 8
-        ? Math.min(totalPages - 1, Math.round((container.scrollLeft / maxScroll) * (totalPages - 1)))
-        : 0;
+      const totalPages = Math.max(2, Math.ceil(container.scrollWidth / Math.max(1, container.clientWidth)));
+      const currentPage = Math.min(totalPages - 1, Math.round((container.scrollLeft / maxScroll) * (totalPages - 1)));
       dotsEl.innerHTML = '';
       for (let i = 0; i < totalPages; i++) {
         const dot = document.createElement('span');
@@ -355,6 +351,32 @@
         dotsEl.appendChild(dot);
       }
     }
+  }
+
+  function animateFlyToTrash(cardEl) {
+    const trashBtn = document.getElementById('navTrashBtn');
+    if (!cardEl || !trashBtn) return;
+    const from = cardEl.getBoundingClientRect();
+    const to = trashBtn.getBoundingClientRect();
+    const ghost = cardEl.cloneNode(true);
+    ghost.className = 'fly-trash-ghost';
+    ghost.style.left = `${from.left}px`;
+    ghost.style.top = `${from.top}px`;
+    ghost.style.width = `${from.width}px`;
+    ghost.style.height = `${from.height}px`;
+    document.body.appendChild(ghost);
+    const dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+    const dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+    requestAnimationFrame(() => {
+      ghost.style.transform = `translate(${dx}px, ${dy}px) scale(0.12)`;
+      ghost.style.opacity = '0.15';
+    });
+    setTimeout(() => {
+      ghost.remove();
+      trashBtn.classList.remove('trash-filling');
+      void trashBtn.offsetWidth;
+      trashBtn.classList.add('trash-filling');
+    }, 480);
   }
 
   function renderHomeDashboard() {
@@ -380,6 +402,17 @@
     const filesLabel = document.getElementById('homeFilesLabel');
     if (filesLabel) {
       filesLabel.textContent = state.homeFilter === 'trash' ? 'Trash' : 'Recent Files';
+    }
+
+    const trashedCount = state.docs.filter((d) => d.trashed).length;
+    const trashBadge = document.getElementById('trashCountBadge');
+    if (trashBadge) {
+      trashBadge.textContent = String(trashedCount);
+      trashBadge.classList.toggle('hidden', trashedCount === 0);
+    }
+    const btnClearTrash = document.getElementById('btnClearTrash');
+    if (btnClearTrash) {
+      btnClearTrash.classList.toggle('hidden', !(state.homeFilter === 'trash' && trashedCount > 0));
     }
 
     const q = state.homeSearch.trim().toLowerCase();
@@ -477,9 +510,12 @@
         if (trashBtn) {
           trashBtn.addEventListener('click', async (e) => {
             e.stopPropagation();
+            animateFlyToTrash(card);
             await api(`/api/docs/${encodeURIComponent(d.slug)}/trash`, { method: 'POST' });
-            await loadDocsList(null, false);
-            showToast(`Moved "${d.title}" to Trash`);
+            setTimeout(async () => {
+              await loadDocsList(null, false);
+              showToast(`Moved "${d.title}" to Trash`);
+            }, 340);
           });
         }
         const restoreBtn = card.querySelector('[data-act="restore"]');
@@ -3112,6 +3148,77 @@
   if (btnCloseUpdateConfirm) btnCloseUpdateConfirm.addEventListener('click', closeUpdatePrompt);
   if (btnCancelUpdate) btnCancelUpdate.addEventListener('click', closeUpdatePrompt);
   if (btnConfirmUpdate) btnConfirmUpdate.addEventListener('click', startUpdateFlow);
+
+  const clearTrashModal = document.getElementById('clearTrashModal');
+  const clearTrashDesc = document.getElementById('clearTrashDesc');
+  const btnClearTrashEl = document.getElementById('btnClearTrash');
+  const btnCloseClearTrash = document.getElementById('btnCloseClearTrash');
+  const btnCancelClearTrash = document.getElementById('btnCancelClearTrash');
+  const btnConfirmClearTrash = document.getElementById('btnConfirmClearTrash');
+
+  if (btnClearTrashEl && clearTrashModal) {
+    btnClearTrashEl.addEventListener('click', () => {
+      const trashedDocs = state.docs.filter((d) => d.trashed);
+      if (!trashedDocs.length) return;
+      if (clearTrashDesc) {
+        clearTrashDesc.textContent = `This will permanently delete ${trashedDocs.length} file${trashedDocs.length === 1 ? '' : 's'} from Trash. This action cannot be undone.`;
+      }
+      clearTrashModal.classList.remove('hidden');
+    });
+  }
+  const closeClearTrash = () => clearTrashModal?.classList.add('hidden');
+  if (btnCloseClearTrash) btnCloseClearTrash.addEventListener('click', closeClearTrash);
+  if (btnCancelClearTrash) btnCancelClearTrash.addEventListener('click', closeClearTrash);
+  if (btnConfirmClearTrash) {
+    btnConfirmClearTrash.addEventListener('click', async () => {
+      const trashedDocs = state.docs.filter((d) => d.trashed);
+      for (const doc of trashedDocs) {
+        await api(`/api/docs/${encodeURIComponent(doc.slug)}`, { method: 'DELETE' });
+      }
+      closeClearTrash();
+      await loadDocsList(null, false);
+      showToast(`Permanently deleted ${trashedDocs.length} file${trashedDocs.length === 1 ? '' : 's'}`);
+    });
+  }
+
+  const settingDefaultUnit = document.getElementById('settingDefaultUnit');
+  const settingSmartGuides = document.getElementById('settingSmartGuides');
+  const settingShowGrid = document.getElementById('settingShowGrid');
+
+  if (settingDefaultUnit) {
+    const savedUnit = localStorage.getItem('layera_unit') || state.prefs.unit || 'mm';
+    settingDefaultUnit.value = savedUnit;
+    state.prefs.unit = savedUnit;
+    if (els.prefUnit) els.prefUnit.value = savedUnit;
+    settingDefaultUnit.addEventListener('change', () => {
+      state.prefs.unit = settingDefaultUnit.value;
+      localStorage.setItem('layera_unit', settingDefaultUnit.value);
+      if (els.prefUnit) els.prefUnit.value = settingDefaultUnit.value;
+    });
+  }
+  if (settingSmartGuides) {
+    const savedGuides = localStorage.getItem('layera_guides') !== 'false';
+    settingSmartGuides.checked = savedGuides;
+    state.prefs.guides = savedGuides;
+    if (els.prefGuides) els.prefGuides.checked = savedGuides;
+    settingSmartGuides.addEventListener('change', () => {
+      state.prefs.guides = settingSmartGuides.checked;
+      localStorage.setItem('layera_guides', settingSmartGuides.checked ? 'true' : 'false');
+      if (els.prefGuides) els.prefGuides.checked = settingSmartGuides.checked;
+    });
+  }
+  if (settingShowGrid) {
+    const savedGrid = localStorage.getItem('layera_grid') === 'true';
+    settingShowGrid.checked = savedGrid;
+    state.prefs.grid = savedGrid;
+    if (els.prefGrid) els.prefGrid.checked = savedGrid;
+    settingShowGrid.addEventListener('change', () => {
+      state.prefs.grid = settingShowGrid.checked;
+      localStorage.setItem('layera_grid', settingShowGrid.checked ? 'true' : 'false');
+      if (els.prefGrid) els.prefGrid.checked = settingShowGrid.checked;
+      if (state.doc) renderCanvas();
+    });
+  }
 
   if (settingAutoUpdate) {
     settingAutoUpdate.checked = localStorage.getItem('layera_auto_update') !== 'false';
