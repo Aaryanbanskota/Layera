@@ -380,28 +380,54 @@
     }, 480);
   }
 
+  async function loadSharedAssets() {
+    const grid = document.getElementById('sharedAssetsGrid');
+    if (!grid) return;
+    try {
+      const { assets } = await api('/api/assets/shared');
+      if (!assets || !assets.length) {
+        grid.innerHTML = '<div class="hint-text">No shared assets yet. Upload assets in PDF Studio to share them across Layera.</div>';
+        return;
+      }
+      grid.innerHTML = assets.map((a) => `
+        <div class="shared-asset-card">
+          <div class="shared-asset-thumb"><img src="${a.url}" alt="${a.name}" /></div>
+          <div class="shared-asset-name" title="${a.name}">${a.name}</div>
+          <div class="shared-asset-src">${a.source}</div>
+        </div>
+      `).join('');
+    } catch {
+      grid.innerHTML = '<div class="hint-text">Unable to load shared assets.</div>';
+    }
+  }
+
   function renderHomeDashboard() {
     const isSettings = state.homeFilter === 'settings';
     const isMcp = state.homeFilter === 'mcp';
+    const isAssets = state.homeFilter === 'assets';
     const tplSec = document.getElementById('homeTemplatesSection');
     const filesSec = document.getElementById('homeFilesSection');
     const settingsView = document.getElementById('homeSettingsView');
     const mcpView = document.getElementById('homeMcpView');
-    if (tplSec) tplSec.classList.toggle('hidden', isSettings || isMcp);
-    if (filesSec) filesSec.classList.toggle('hidden', isSettings || isMcp);
+    const assetsView = document.getElementById('homeAssetsView');
+    if (tplSec) tplSec.classList.toggle('hidden', isSettings || isMcp || isAssets);
+    if (filesSec) filesSec.classList.toggle('hidden', isSettings || isMcp || isAssets);
     if (settingsView) settingsView.classList.toggle('hidden', !isSettings);
     if (mcpView) mcpView.classList.toggle('hidden', !isMcp);
+    if (assetsView) assetsView.classList.toggle('hidden', !isAssets);
 
     const titles = {
       all: 'Recents',
       'pdf-studio': 'PDF Studio',
       penpot: 'Pinport',
       starred: 'Starred',
+      assets: 'Shared Asset Studio',
       trash: 'Trash',
       settings: 'Settings',
       mcp: 'Local MCP Control Center',
     };
     els.homeSectionTitle.textContent = titles[state.homeFilter] || 'Recents';
+    if (isAssets) { loadSharedAssets(); return; }
     if (isSettings || isMcp) return;
 
     const filesLabel = document.getElementById('homeFilesLabel');
@@ -2758,6 +2784,10 @@
     evtSource.addEventListener('mcp-status', () => {
       loadMcpState();
     });
+    evtSource.addEventListener('mcp-approval-needed', () => {
+      loadMcpState();
+      showToast('Agent waiting for approval in MCP Control Center');
+    });
     evtSource.addEventListener('mcp-open-doc', async (ev) => {
       try {
         const data = JSON.parse(ev.data);
@@ -3399,36 +3429,66 @@
     });
   }
 
-  // --- Local Layera MCP Control Center ---
+  // --- Local Layera 6-Tab MCP Control Center ---
+  const btnRefreshSharedAssets = document.getElementById('btnRefreshSharedAssets');
+  if (btnRefreshSharedAssets) btnRefreshSharedAssets.addEventListener('click', loadSharedAssets);
+
   const btnOpenMcpPage = document.getElementById('btnOpenMcpPage');
   const btnMcpBackSettings = document.getElementById('btnMcpBackSettings');
   const mcpEnableToggle = document.getElementById('mcpEnableToggle');
   const mcpPowerSelect = document.getElementById('mcpPowerSelect');
-  const mcpDurationSelect = document.getElementById('mcpDurationSelect');
+  const mcpClientPreset = document.getElementById('mcpClientPreset');
+  const mcpTransportSelect = document.getElementById('mcpTransportSelect');
+  const mcpApprovalModeSelect = document.getElementById('mcpApprovalModeSelect');
+  const mcpActivityFilter = document.getElementById('mcpActivityFilter');
   const mcpStatusBadge = document.getElementById('mcpStatusBadge');
   const settingsMcpBadge = document.getElementById('settingsMcpBadge');
-  const mcpExpiresText = document.getElementById('mcpExpiresText');
   const mcpConfigCode = document.getElementById('mcpConfigCode');
   const mcpActivityLog = document.getElementById('mcpActivityLog');
+  const mcpReplayPreview = document.getElementById('mcpReplayPreview');
   const btnCopyMcpConfig = document.getElementById('btnCopyMcpConfig');
   const btnMcpDisconnect = document.getElementById('btnMcpDisconnect');
   const btnBannerDisconnectAgent = document.getElementById('btnBannerDisconnectAgent');
+  const btnGenPairing = document.getElementById('btnGenPairing');
+  const btnTestHandshake = document.getElementById('btnTestHandshake');
+  const btnRotateToken = document.getElementById('btnRotateToken');
+  const btnResetMcp = document.getElementById('btnResetMcp');
 
-  async function loadMcpState() {
-    try {
-      const m = await api('/api/layera/mcp');
-      if (mcpEnableToggle) mcpEnableToggle.checked = Boolean(m.active);
-      if (mcpPowerSelect && m.powerLevel) mcpPowerSelect.value = m.powerLevel;
-      if (mcpStatusBadge) mcpStatusBadge.textContent = m.active ? `Active (${m.powerLevel})` : 'Disconnected';
-      if (settingsMcpBadge) settingsMcpBadge.textContent = m.active ? 'Active' : 'Offline';
-      if (btnMcpDisconnect) btnMcpDisconnect.classList.toggle('hidden', !m.active);
-      if (mcpExpiresText) {
-        mcpExpiresText.textContent = m.expiresAt
-          ? `Expires at ${new Date(m.expiresAt).toLocaleTimeString()}`
-          : 'No expiration set (Unlimited)';
-      }
-      if (mcpConfigCode) {
-        mcpConfigCode.textContent = JSON.stringify({
+  document.querySelectorAll('.mcp-tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const tab = btn.dataset.mcptab;
+      document.querySelectorAll('.mcp-tab-btn').forEach((b) => b.classList.toggle('active', b.dataset.mcptab === tab));
+      document.querySelectorAll('.mcp-tab-pane').forEach((p) => p.classList.toggle('hidden', p.dataset.mcppane !== tab));
+    });
+  });
+
+  const PERM_LABELS = {
+    pdfRead: ['PDF Studio Read', 'View documents, pages, layers, and text'],
+    pdfCreate: ['PDF Studio Create', 'Create new PDF Studio documents'],
+    pdfEdit: ['PDF Studio Edit', 'Edit text, HTML/CSS, and add pages'],
+    pdfDelete: ['PDF Studio Delete', 'Move to Trash or delete documents permanently'],
+    pdfExport: ['PDF Export', 'Generate print-ready PDF exports'],
+    designRead: ['Design Studio Read', 'Inspect live Pinport / Penpot files'],
+    assetsRead: ['Shared Assets', 'Browse shared images and assets'],
+    systemRead: ['System Status', 'Read server health and diagnostics'],
+  };
+
+  let latestMcpData = null;
+
+  function renderMcpConfigPreview(m) {
+    if (!mcpConfigCode || !m) return;
+    const transport = mcpTransportSelect?.value || 'stdio';
+    const client = mcpClientPreset?.value || 'Claude Desktop';
+    const payload = transport === 'http'
+      ? {
+          mcpServers: {
+            layera: {
+              url: m.endpoint || 'http://127.0.0.1:4180/mcp',
+              headers: { 'x-layera-client': client, 'x-layera-token': m.apiToken || '' },
+            },
+          },
+        }
+      : {
           mcpServers: {
             layera: {
               command: 'node',
@@ -3436,34 +3496,170 @@
               env: { LAYERA_MCP_URL: m.endpoint || 'http://127.0.0.1:4180/mcp' },
             },
           },
+        };
+    mcpConfigCode.textContent = JSON.stringify(payload, null, 2);
+  }
+
+  function renderMcpActivity(m) {
+    if (!mcpActivityLog || !m) return;
+    const filter = mcpActivityFilter?.value || 'all';
+    const items = (m.activity || []).filter((a) => filter === 'all' || a.type === filter);
+    if (!items.length) {
+      mcpActivityLog.textContent = 'No agent activity yet.';
+      return;
+    }
+    mcpActivityLog.innerHTML = items.map((l) => `
+      <div class="mcp-log-item" data-actid="${l.id}" style="cursor:pointer;">
+        <span><span class="mcp-log-tool">${l.tool}</span> · <strong>${l.client || 'Agent'}</strong> — ${l.resultSummary}</span>
+        <span>${new Date(l.ts).toLocaleTimeString()} (${l.durationMs || 0}ms)</span>
+      </div>
+    `).join('');
+    mcpActivityLog.querySelectorAll('.mcp-log-item').forEach((row) => {
+      row.addEventListener('click', () => {
+        const entry = items.find((x) => x.id === row.dataset.actid);
+        if (!entry || !mcpReplayPreview) return;
+        mcpReplayPreview.classList.remove('hidden');
+        mcpReplayPreview.textContent = JSON.stringify({
+          tool: entry.tool,
+          client: entry.client,
+          args: entry.args,
+          resultSummary: entry.resultSummary,
+          beforeHtml: entry.beforeHtml ? `${entry.beforeHtml.slice(0, 200)}...` : null,
+          afterHtml: entry.afterHtml ? `${entry.afterHtml.slice(0, 200)}...` : null,
         }, null, 2);
+      });
+    });
+  }
+
+  async function loadMcpState() {
+    try {
+      const m = await api('/api/layera/mcp');
+      latestMcpData = m;
+      if (mcpEnableToggle) mcpEnableToggle.checked = Boolean(m.active);
+      if (mcpPowerSelect && m.powerLevel && mcpPowerSelect.querySelector(`option[value="${m.powerLevel}"]`)) {
+        mcpPowerSelect.value = m.powerLevel;
       }
-      if (mcpActivityLog) {
-        if (!m.logs || !m.logs.length) {
-          mcpActivityLog.textContent = 'No agent activity yet.';
+      if (mcpApprovalModeSelect && m.approvalMode) mcpApprovalModeSelect.value = m.approvalMode;
+      if (mcpStatusBadge) mcpStatusBadge.textContent = m.active ? `Running (${m.powerLevel})` : 'Stopped';
+      if (settingsMcpBadge) settingsMcpBadge.textContent = m.active ? 'Running' : 'Offline';
+      if (btnMcpDisconnect) btnMcpDisconnect.classList.toggle('hidden', !m.active);
+
+      const elStatus = document.getElementById('mcpStatStatus');
+      const elAgents = document.getElementById('mcpStatAgents');
+      const elTools = document.getElementById('mcpStatTools');
+      const elCalls = document.getElementById('mcpStatCalls');
+      const elUptime = document.getElementById('mcpUptimeText');
+      const elPairing = document.getElementById('mcpPairingText');
+      const elToken = document.getElementById('mcpTokenText');
+      if (elStatus) elStatus.textContent = m.active ? 'Running' : 'Stopped';
+      if (elAgents) elAgents.textContent = String(m.stats?.connectedAgents || 0);
+      if (elTools) elTools.textContent = String(m.stats?.availableTools || 0);
+      if (elCalls) elCalls.textContent = `${m.stats?.totalCalls || 0} / ${m.stats?.failedCalls || 0}`;
+      if (elUptime) elUptime.textContent = `${m.uptimeSec || 0}s`;
+      if (elToken) elToken.textContent = m.apiToken || 'lyr_***';
+      if (elPairing) {
+        elPairing.textContent = m.pairingCode
+          ? `Code: ${m.pairingCode.code} (expires ${new Date(m.pairingCode.expiresAt).toLocaleTimeString()})`
+          : 'Not generated (15-min pairing code)';
+      }
+
+      const clientsEl = document.getElementById('mcpVerifiedClients');
+      if (clientsEl) {
+        if (!m.clients || !m.clients.length) {
+          clientsEl.textContent = 'No verified agents connected yet.';
         } else {
-          mcpActivityLog.innerHTML = m.logs.map((l) => `
+          clientsEl.innerHTML = m.clients.map((c) => `
             <div class="mcp-log-item">
-              <span><span class="mcp-log-tool">${l.tool}</span> — ${l.summary}</span>
-              <span>${new Date(l.ts).toLocaleTimeString()}</span>
+              <span><strong>${c.name}</strong> (${c.transport}) · ${c.status}</span>
+              <span>${c.toolCalls || 0} calls</span>
             </div>
           `).join('');
         }
       }
+
+      const permEl = document.getElementById('mcpPermToggles');
+      if (permEl && m.permissions) {
+        permEl.innerHTML = Object.entries(PERM_LABELS).map(([key, [label, desc]]) => `
+          <div class="settings-row">
+            <div><strong>${label}</strong><div class="settings-sub">${desc}</div></div>
+            <label class="settings-switch">
+              <input type="checkbox" data-permkey="${key}" ${m.permissions[key] ? 'checked' : ''} />
+              <span class="settings-slider"></span>
+            </label>
+          </div>
+        `).join('');
+        permEl.querySelectorAll('input[data-permkey]').forEach((inp) => {
+          inp.addEventListener('change', async () => {
+            await api('/api/layera/mcp/config', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ permissions: { [inp.dataset.permkey]: inp.checked } }),
+            });
+            await loadMcpState();
+          });
+        });
+      }
+
+      const toolsList = document.getElementById('mcpToolsList');
+      if (toolsList && m.tools) {
+        toolsList.innerHTML = m.tools.map((t) => `
+          <div class="mcp-log-item">
+            <span><span class="mcp-log-tool">${t.name}</span> — ${t.description}</span>
+            <span>${m.permissions?.[t.perm] ? 'Enabled' : 'Blocked'}</span>
+          </div>
+        `).join('');
+      }
+
+      const resList = document.getElementById('mcpResourcesList');
+      if (resList && m.resources) {
+        const resHtml = m.resources.map((r) => `<div class="mcp-log-item"><span><span class="mcp-log-tool">${r.uri}</span> — ${r.description}</span><span>Resource</span></div>`).join('');
+        const promptHtml = (m.prompts || []).map((p) => `<div class="mcp-log-item"><span><span class="mcp-log-tool">prompt:${p.name}</span> — ${p.description}</span><span>Prompt</span></div>`).join('');
+        resList.innerHTML = resHtml + promptHtml;
+      }
+
+      const appQueue = document.getElementById('mcpApprovalQueue');
+      if (appQueue) {
+        const pend = m.pendingApprovals || [];
+        appQueue.classList.toggle('hidden', pend.length === 0);
+        appQueue.innerHTML = pend.map((p) => `
+          <div class="mcp-approval-row">
+            <span><strong>Approval Needed:</strong> ${p.clientName} wants to run <code>${p.tool}</code></span>
+            <div style="display:flex;gap:6px;">
+              <button class="home-pill-cta blue" data-approve="${p.id}" style="padding:4px 10px;">Approve</button>
+              <button class="clear-trash-btn" data-deny="${p.id}">Deny</button>
+            </div>
+          </div>
+        `).join('');
+        appQueue.querySelectorAll('[data-approve]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            await api(`/api/layera/mcp/approvals/${b.dataset.approve}/approve`, { method: 'POST' });
+            loadMcpState();
+          });
+        });
+        appQueue.querySelectorAll('[data-deny]').forEach((b) => {
+          b.addEventListener('click', async () => {
+            await api(`/api/layera/mcp/approvals/${b.dataset.deny}/deny`, { method: 'POST' });
+            loadMcpState();
+          });
+        });
+      }
+
+      renderMcpConfigPreview(m);
+      renderMcpActivity(m);
     } catch {}
   }
 
   async function saveMcpSettings() {
     const enabled = Boolean(mcpEnableToggle?.checked);
     const powerLevel = mcpPowerSelect?.value || 'pdf-edit';
-    const durationMinutes = Number(mcpDurationSelect?.value ?? 60);
+    const approvalMode = mcpApprovalModeSelect?.value || 'auto';
     await api('/api/layera/mcp/config', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ enabled, powerLevel, durationMinutes }),
+      body: JSON.stringify({ enabled, powerLevel, approvalMode }),
     });
     await loadMcpState();
-    showToast(enabled ? `Local MCP enabled (${powerLevel})` : 'Local MCP disconnected');
+    showToast(enabled ? `Local MCP running (${powerLevel})` : 'Local MCP stopped');
   }
 
   async function disconnectMcp() {
@@ -3487,9 +3683,51 @@
   }
   if (mcpEnableToggle) mcpEnableToggle.addEventListener('change', saveMcpSettings);
   if (mcpPowerSelect) mcpPowerSelect.addEventListener('change', saveMcpSettings);
-  if (mcpDurationSelect) mcpDurationSelect.addEventListener('change', saveMcpSettings);
+  if (mcpApprovalModeSelect) mcpApprovalModeSelect.addEventListener('change', saveMcpSettings);
+  if (mcpClientPreset) mcpClientPreset.addEventListener('change', () => renderMcpConfigPreview(latestMcpData));
+  if (mcpTransportSelect) mcpTransportSelect.addEventListener('change', () => renderMcpConfigPreview(latestMcpData));
+  if (mcpActivityFilter) mcpActivityFilter.addEventListener('change', () => renderMcpActivity(latestMcpData));
   if (btnMcpDisconnect) btnMcpDisconnect.addEventListener('click', disconnectMcp);
   if (btnBannerDisconnectAgent) btnBannerDisconnectAgent.addEventListener('click', disconnectMcp);
+  if (btnGenPairing) {
+    btnGenPairing.addEventListener('click', async () => {
+      await api('/api/layera/mcp/pairing', { method: 'POST' });
+      await loadMcpState();
+      showToast('Generated 15-minute pairing code');
+    });
+  }
+  if (btnTestHandshake) {
+    btnTestHandshake.addEventListener('click', async () => {
+      try {
+        if (!latestMcpData?.active) {
+          await api('/api/layera/mcp/config', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ enabled: true }) });
+        }
+        await api('/mcp', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-layera-client': mcpClientPreset?.value || 'Local Client', 'x-layera-transport': mcpTransportSelect?.value || 'http' },
+          body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'initialize', params: { clientInfo: { name: mcpClientPreset?.value || 'Local Client', version: '1.0' } } }),
+        });
+        await loadMcpState();
+        showToast('Handshake verified!');
+      } catch (err) {
+        showToast(`Handshake failed: ${err.message}`);
+      }
+    });
+  }
+  if (btnRotateToken) {
+    btnRotateToken.addEventListener('click', async () => {
+      await api('/api/layera/mcp/rotate-token', { method: 'POST' });
+      await loadMcpState();
+      showToast('API token rotated');
+    });
+  }
+  if (btnResetMcp) {
+    btnResetMcp.addEventListener('click', async () => {
+      await api('/api/layera/mcp/reset', { method: 'POST' });
+      await loadMcpState();
+      showToast('MCP configuration reset');
+    });
+  }
   if (btnCopyMcpConfig && mcpConfigCode) {
     btnCopyMcpConfig.addEventListener('click', async () => {
       await navigator.clipboard.writeText(mcpConfigCode.textContent);

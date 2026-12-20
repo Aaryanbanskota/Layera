@@ -1,6 +1,20 @@
 {
   "enabled": false,
   "powerLevel": "pdf-edit",
-  "expiresAt": 1797761713628,
-  "logs": []
+  "approvalMode": "auto",
+  "permissions": {
+    "pdfRead": true,
+    "pdfCreate": true,
+    "pdfEdit": true,
+    "pdfDelete": false,
+    "pdfExport": true,
+    "designRead": true,
+    "assetsRead": true,
+    "systemRead": true
+  },
+  "apiToken": "lyr_05a12ae8d6c14740b54ae304",
+  "pairingCode": null,
+  "clients": [],
+  "activity": [],
+  "toolStats": {}
 }
