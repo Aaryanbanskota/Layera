@@ -49,52 +49,79 @@ html, body {
   font-size: 12.5px;
 }
 
-/* Figma-Style Home Dashboard */
+/* Home Dashboard (Normal by default, compact macOS menu bar when .mac-view is enabled) */
 .home-shell {
   display: flex;
+  flex-direction: column;
   height: 100vh;
   width: 100vw;
   background: #1a1a1a;
   color: var(--text);
 }
-.home-shell.mac-layout {
-  flex-direction: column;
-  height: 100vh;
-  width: 100vw;
-  background: #181818;
-}
-.mac-navbar {
+.home-body-row {
   display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.mac-menubar {
+  display: none;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 10px 22px;
-  background: rgba(30, 30, 30, 0.92);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid var(--border);
+  height: 28px;
+  padding: 0 12px;
+  background: rgba(24, 24, 26, 0.9);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
-  flex-wrap: wrap;
 }
-.mac-nav-left {
+.home-shell.mac-view .mac-menubar {
+  display: flex;
+}
+.home-shell.mac-view .home-sidebar {
+  display: none;
+}
+.mac-menubar-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 2px;
 }
-.mac-nav-pills {
-  display: flex;
+.mac-menubar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 2px;
+  font-size: 12.5px;
+  color: #fff;
+}
+.mac-menubar-logo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  transform: scale(2.8);
+}
+.mac-menu-link {
+  background: transparent;
+  border: none;
+  color: #d4d4d8;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 2px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #141414;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 4px;
+  height: 22px;
 }
-.mac-nav-pills .home-nav-btn {
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 12.5px;
-  white-space: nowrap;
+.mac-menu-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.mac-menu-link.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
 }
 .trash-count-badge {
   background: rgba(239, 68, 68, 0.22);
@@ -1716,52 +1743,79 @@ html, body {
 }
 
 @media (max-width: 820px) {
-  /* Figma-Style Home Dashboard */
+  /* Home Dashboard (Normal by default, compact macOS menu bar when .mac-view is enabled) */
 .home-shell {
   display: flex;
+  flex-direction: column;
   height: 100vh;
   width: 100vw;
   background: #1a1a1a;
   color: var(--text);
 }
-.home-shell.mac-layout {
-  flex-direction: column;
-  height: 100vh;
-  width: 100vw;
-  background: #181818;
-}
-.mac-navbar {
+.home-body-row {
   display: flex;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+.mac-menubar {
+  display: none;
   align-items: center;
   justify-content: space-between;
-  gap: 16px;
-  padding: 10px 22px;
-  background: rgba(30, 30, 30, 0.92);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  border-bottom: 1px solid var(--border);
+  height: 28px;
+  padding: 0 12px;
+  background: rgba(24, 24, 26, 0.9);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   flex-shrink: 0;
-  flex-wrap: wrap;
 }
-.mac-nav-left {
+.home-shell.mac-view .mac-menubar {
+  display: flex;
+}
+.home-shell.mac-view .home-sidebar {
+  display: none;
+}
+.mac-menubar-left {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 2px;
 }
-.mac-nav-pills {
-  display: flex;
+.mac-menubar-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 8px 0 2px;
+  font-size: 12.5px;
+  color: #fff;
+}
+.mac-menubar-logo {
+  width: 16px;
+  height: 16px;
+  object-fit: contain;
+  transform: scale(2.8);
+}
+.mac-menu-link {
+  background: transparent;
+  border: none;
+  color: #d4d4d8;
+  font-size: 12.5px;
+  font-weight: 500;
+  padding: 2px 9px;
+  border-radius: 5px;
+  cursor: pointer;
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-  background: #141414;
-  border: 1px solid var(--border);
-  border-radius: 12px;
-  padding: 4px;
+  height: 22px;
 }
-.mac-nav-pills .home-nav-btn {
-  padding: 6px 12px;
-  border-radius: 8px;
-  font-size: 12.5px;
-  white-space: nowrap;
+.mac-menu-link:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: #fff;
+}
+.mac-menu-link.active {
+  background: rgba(255, 255, 255, 0.16);
+  color: #fff;
 }
 .trash-count-badge {
   background: rgba(239, 68, 68, 0.22);

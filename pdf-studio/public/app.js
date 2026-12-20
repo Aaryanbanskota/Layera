@@ -354,7 +354,8 @@
   }
 
   function animateFlyToTrash(cardEl) {
-    const trashBtn = document.getElementById('navTrashBtn');
+    const isMac = els.homeDashboard?.classList.contains('mac-view');
+    const trashBtn = document.getElementById(isMac ? 'macTrashBtn' : 'navTrashBtn');
     if (!cardEl || !trashBtn) return;
     const from = cardEl.getBoundingClientRect();
     const to = trashBtn.getBoundingClientRect();
@@ -405,11 +406,13 @@
     }
 
     const trashedCount = state.docs.filter((d) => d.trashed).length;
-    const trashBadge = document.getElementById('trashCountBadge');
-    if (trashBadge) {
-      trashBadge.textContent = String(trashedCount);
-      trashBadge.classList.toggle('hidden', trashedCount === 0);
-    }
+    ['trashCountBadge', 'macTrashBadge'].forEach((id) => {
+      const badge = document.getElementById(id);
+      if (badge) {
+        badge.textContent = String(trashedCount);
+        badge.classList.toggle('hidden', trashedCount === 0);
+      }
+    });
     const btnClearTrash = document.getElementById('btnClearTrash');
     if (btnClearTrash) {
       btnClearTrash.classList.toggle('hidden', !(state.homeFilter === 'trash' && trashedCount > 0));
@@ -559,9 +562,11 @@
 
   document.querySelectorAll('.home-nav-btn[data-hfilter]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      document.querySelectorAll('.home-nav-btn').forEach((b) => b.classList.remove('active'));
-      btn.classList.add('active');
-      state.homeFilter = btn.dataset.hfilter;
+      const targetFilter = btn.dataset.hfilter;
+      document.querySelectorAll('.home-nav-btn[data-hfilter]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.hfilter === targetFilter);
+      });
+      state.homeFilter = targetFilter;
       renderHomeDashboard();
     });
   });
@@ -3178,6 +3183,22 @@
       closeClearTrash();
       await loadDocsList(null, false);
       showToast(`Permanently deleted ${trashedDocs.length} file${trashedDocs.length === 1 ? '' : 's'}`);
+    });
+  }
+
+  const settingMacView = document.getElementById('settingMacView');
+  if (settingMacView) {
+    const isMac = localStorage.getItem('layera_mac_view') === 'true';
+    settingMacView.checked = isMac;
+    els.homeDashboard?.classList.toggle('mac-view', isMac);
+    settingMacView.addEventListener('change', () => {
+      const enabled = settingMacView.checked;
+      localStorage.setItem('layera_mac_view', enabled ? 'true' : 'false');
+      els.homeDashboard?.classList.toggle('mac-view', enabled);
+      requestAnimationFrame(() => {
+        syncHorizontalCarousel(els.homeFilesGrid, document.getElementById('filesNextBtn'), document.getElementById('filesDots'));
+        syncHorizontalCarousel(document.getElementById('homeTemplatesRow'), document.getElementById('tplNextBtn'), document.getElementById('tplDots'));
+      });
     });
   }
 

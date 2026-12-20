@@ -59,7 +59,7 @@ fn sync_updates_if_available(studio_dir: &Path) -> bool {
         .map(|o| o.stdout)
         .unwrap_or_default();
     let _ = Command::new("git")
-        .args(["pull", "--ff-only", "origin", "main"])
+        .args(["pull", "--ff-only", "origin", "feat/layera-desktop-updater"])
         .current_dir(repo_root)
         .stdout(Stdio::null())
         .stderr(Stdio::null())

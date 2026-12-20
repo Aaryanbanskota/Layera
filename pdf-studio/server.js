@@ -441,17 +441,28 @@ app.get('/api/layera/check-update', (_req, res) => {
     if (fetchErr) {
       return res.json({ ok: false, upToDate: true, error: 'Offline or remote unreachable' });
     }
-    execFile('git', ['rev-list', '--count', 'HEAD..origin/main'], { cwd: WORKSPACE_ROOT }, (err, stdout) => {
-      const behind = err ? 0 : parseInt(stdout.trim(), 10) || 0;
-      res.json({ ok: true, upToDate: behind === 0, behindCount: behind });
+    execFile('git', ['rev-list', '--count', 'HEAD..origin/feat/layera-desktop-updater'], { cwd: WORKSPACE_ROOT }, (err, stdout) => {
+      let behind = err ? 0 : parseInt(stdout.trim(), 10) || 0;
+      if (behind > 0) {
+        return res.json({ ok: true, upToDate: false, behindCount: behind, branch: 'feat/layera-desktop-updater' });
+      }
+      execFile('git', ['rev-list', '--count', 'HEAD..origin/main'], { cwd: WORKSPACE_ROOT }, (err2, stdout2) => {
+        behind = err2 ? 0 : parseInt(stdout2.trim(), 10) || 0;
+        res.json({ ok: true, upToDate: behind === 0, behindCount: behind, branch: 'main' });
+      });
     });
   });
 });
 
 app.post('/api/layera/apply-update', (_req, res) => {
-  execFile('git', ['pull', '--ff-only', 'origin', 'main'], { cwd: WORKSPACE_ROOT, timeout: 20000 }, (err, stdout, stderr) => {
+  execFile('git', ['pull', '--ff-only', 'origin', 'feat/layera-desktop-updater'], { cwd: WORKSPACE_ROOT, timeout: 20000 }, (err, stdout, stderr) => {
     if (err) {
-      return res.status(500).json({ ok: false, error: stderr || err.message });
+      return execFile('git', ['pull', '--ff-only', 'origin', 'main'], { cwd: WORKSPACE_ROOT, timeout: 20000 }, (err2, stdout2, stderr2) => {
+        if (err2) {
+          return res.status(500).json({ ok: false, error: stderr2 || stderr || err2.message });
+        }
+        res.json({ ok: true, updated: !stdout2.includes('Already up to date'), log: stdout2.trim() });
+      });
     }
     res.json({ ok: true, updated: !stdout.includes('Already up to date'), log: stdout.trim() });
   });
