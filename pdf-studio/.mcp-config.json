@@ -14,8 +14,37 @@
     "systemRead": true
   },
   "apiToken": "lyr_05a12ae8d6c14740b54ae304",
-  "pairingCode": null,
-  "clients": [],
-  "activity": [],
+  "pairingCode": {
+    "code": "921312",
+    "expiresAt": 1797773208655
+  },
+  "clients": [
+    {
+      "id": "5e9fffcb-9360-465a-b965-618a0e912310",
+      "name": "Antigravity",
+      "version": "1.0",
+      "transport": "stdio",
+      "connectedAt": 1797772326466,
+      "lastActivity": 1797772326466,
+      "status": "disconnected",
+      "toolCalls": 0
+    }
+  ],
+  "activity": [
+    {
+      "id": "84994e26-26d1-4002-8cd8-7793ca70ada2",
+      "ts": 1797772326466,
+      "type": "connection",
+      "client": "Antigravity",
+      "tool": "initialize",
+      "args": {
+        "name": "Antigravity",
+        "version": "1.0"
+      },
+      "resultSummary": "Handshake verified",
+      "durationMs": 1,
+      "ok": true
+    }
+  ],
   "toolStats": {}
 }

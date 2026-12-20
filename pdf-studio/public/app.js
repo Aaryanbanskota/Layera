@@ -304,9 +304,10 @@
   }
 
   function backToHome() {
+    clearTimeout(state.saveTimer);
     els.studioShell.classList.add('hidden');
     els.homeDashboard.classList.remove('hidden');
-    renderHomeDashboard();
+    loadDocsList(null, false);
   }
 
   async function loadPinportLiveFiles() {
@@ -625,6 +626,7 @@
       if (trashBtn) {
         trashBtn.addEventListener('click', async (e) => {
           e.stopPropagation();
+          d.trashed = true;
           animateFlyToTrash(card);
           const endpoint = isPinport
             ? `/api/pinport/files/${encodeURIComponent(d.slug)}/trash`
@@ -640,6 +642,7 @@
       if (restoreBtn) {
         restoreBtn.addEventListener('click', async (e) => {
           e.stopPropagation();
+          d.trashed = false;
           const endpoint = isPinport
             ? `/api/pinport/files/${encodeURIComponent(d.slug)}/restore`
             : `/api/docs/${encodeURIComponent(d.slug)}/restore`;
@@ -650,14 +653,16 @@
       }
       const purgeBtn = card.querySelector('[data-act="purge"]');
       if (purgeBtn) {
-        purgeBtn.addEventListener('click', async (e) => {
+        purgeBtn.addEventListener('click', (e) => {
           e.stopPropagation();
-          const endpoint = isPinport
-            ? `/api/pinport/files/${encodeURIComponent(d.slug)}`
-            : `/api/docs/${encodeURIComponent(d.slug)}`;
-          await api(endpoint, { method: 'DELETE' });
-          await loadDocsList(null, false);
-          showToast(`Permanently deleted "${d.title}"`);
+          askPermanentDelete(`This will permanently delete "${d.title}". This action cannot be undone.`, async () => {
+            const endpoint = isPinport
+              ? `/api/pinport/files/${encodeURIComponent(d.slug)}`
+              : `/api/docs/${encodeURIComponent(d.slug)}`;
+            await api(endpoint, { method: 'DELETE' });
+            await loadDocsList(null, false);
+            showToast(`Permanently deleted "${d.title}"`);
+          });
         });
       }
       const openItem = () => {
@@ -688,6 +693,9 @@
       });
       state.homeFilter = targetFilter;
       renderHomeDashboard();
+      if (['all', 'pdf-studio', 'penpot', 'starred', 'trash'].includes(targetFilter)) {
+        loadDocsList(null, false);
+      }
     });
   });
 
@@ -872,14 +880,82 @@
     els.btnActivePointer.classList.toggle('active', isPointer);
     els.btnActiveDraw.classList.toggle('active', isDraw);
 
+    if (isPointer) {
+      els.btnActivePointer.dataset.tool = tool;
+      const srcItem = document.querySelector(`#menuPointer .menu-item[data-tool="${tool}"] svg`);
+      if (srcItem) els.btnActivePointer.innerHTML = srcItem.outerHTML;
+    }
+    if (isDraw) {
+      els.btnActiveDraw.dataset.tool = tool;
+      const srcItem = document.querySelector(`#menuDraw .menu-item[data-tool="${tool}"] svg`);
+      if (srcItem) els.btnActiveDraw.innerHTML = srcItem.outerHTML;
+    }
+
+    const vBar = document.getElementById('vectorUpperBar');
+    if (vBar) vBar.classList.toggle('hidden', !isDraw);
+
     document.querySelectorAll('#menuPointer .menu-item').forEach((m) => m.classList.toggle('active', m.dataset.tool === tool));
     document.querySelectorAll('#menuDraw .menu-item').forEach((m) => m.classList.toggle('active', m.dataset.tool === tool));
 
     if (tool === 'hand') showToast('Hand Tool: drag canvas to pan', 1800);
     if (tool === 'pencil') showToast('Pencil Tool: draw freehand on page', 2000);
     if (tool === 'pen') showToast('Pen Tool: click points on page, double-click to finish', 2400);
-    if (tool === 'scale') showToast('Scale Tool: select element & use W/H or Scale −/+', 2000);
+    if (tool === 'scale') showToast('Scale Tool: select element & drag handles proportionally', 2000);
     if (tool === 'ruler') showToast('Ruler Tool: click two points on a page to measure', 2200);
+  }
+
+  // Vector Edit Upper Toolbar Actions
+  const vectorUpperBar = document.getElementById('vectorUpperBar');
+  if (vectorUpperBar) {
+    vectorUpperBar.querySelectorAll('[data-vact]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const act = btn.dataset.vact;
+        if (act === 'done') {
+          if (state.penSvg) {
+            const { svg, preview } = state.penSvg;
+            if (preview) preview.remove();
+            state.penSvg = null;
+            state.penPoints = [];
+            selectCanvasElement(svg);
+            syncHtmlFromCanvas();
+          }
+          setTool('move');
+          return;
+        }
+        vectorUpperBar.querySelectorAll('.vbar-btn[data-vact]').forEach((b) => {
+          if (['move', 'lasso', 'bend'].includes(b.dataset.vact)) b.classList.toggle('active', b === btn);
+        });
+        const svgTarget = state.penSvg?.svg || (state.selectedEl?.tagName === 'SVG' ? state.selectedEl : null);
+        if (act === 'erase' && state.penSvg && state.penPoints.length > 0) {
+          state.penPoints.pop();
+          state.penSvg.poly.setAttribute('points', state.penPoints.map((p) => `${p[0]},${p[1]}`).join(' '));
+          syncHtmlFromCanvas();
+          showToast('Erased last point');
+        } else if (act === 'cut' && state.penSvg && state.penPoints.length > 1) {
+          state.penPoints.pop();
+          state.penSvg.poly.setAttribute('points', state.penPoints.map((p) => `${p[0]},${p[1]}`).join(' '));
+          syncHtmlFromCanvas();
+          showToast('Cut last segment');
+        } else if (act === 'paint' && svgTarget) {
+          const shape = svgTarget.querySelector('path, polyline, polygon');
+          if (shape) {
+            const cur = shape.getAttribute('fill');
+            shape.setAttribute('fill', !cur || cur === 'none' ? 'rgba(13,153,255,0.2)' : 'none');
+            syncHtmlFromCanvas();
+            showToast('Toggled vector fill');
+          }
+        } else if (act === 'close-path' && state.penSvg && state.penPoints.length >= 3) {
+          const pts = [...state.penPoints, state.penPoints[0]];
+          state.penSvg.poly.setAttribute('points', pts.map((p) => `${p[0]},${p[1]}`).join(' '));
+          syncHtmlFromCanvas();
+          showToast('Closed vector path');
+        } else if (act === 'bend') {
+          showToast('Bend mode: click/drag vector points smoothly');
+        } else if (act === 'move') {
+          showToast('Vector Move mode');
+        }
+      });
+    });
   }
 
   els.btnActivePointer.addEventListener('click', () => setTool(els.btnActivePointer.dataset.tool || 'move'));
@@ -3157,7 +3233,8 @@
     const k = e.key.toLowerCase();
     if (k === 'v' || k === 'b') { e.preventDefault(); setTool('move'); }
     else if (k === 'h') { e.preventDefault(); setTool('hand'); }
-    else if (k === 'k') { e.preventDefault(); setTool('scale'); }
+    else if (k === 's' && e.shiftKey) { e.preventDefault(); insertShape('star'); }
+    else if (k === 's' || k === 'k') { e.preventDefault(); setTool('scale'); }
     else if (k === 'm') { e.preventDefault(); setTool('ruler'); }
     else if (k === 'p' && e.shiftKey) { e.preventDefault(); setTool('pencil'); }
     else if (k === 'p') { e.preventDefault(); setTool('pen'); }
@@ -3165,7 +3242,10 @@
     else if (k === 'f') { e.preventDefault(); pageAction('add'); }
     else if (k === 'r') { e.preventDefault(); insertShape('rect'); }
     else if (k === 'o' || k === 'e') { e.preventDefault(); insertShape('ellipse'); }
+    else if (k === 'l' && e.shiftKey) { e.preventDefault(); insertShape('arrow'); }
     else if (k === 'l') { e.preventDefault(); insertShape('line'); }
+    else if (k === 'g') { e.preventDefault(); insertShape('polygon'); }
+    else if (k === 'i') { e.preventDefault(); insertShape('image'); }
     if (k === 'escape' && state.penSvg) {
       const finished = state.penSvg.svg;
       state.penSvg = null;
@@ -3310,35 +3390,46 @@
   const btnCancelClearTrash = document.getElementById('btnCancelClearTrash');
   const btnConfirmClearTrash = document.getElementById('btnConfirmClearTrash');
 
+  let pendingPermanentDeleteFn = null;
+  function askPermanentDelete(message, onConfirm) {
+    if (!clearTrashModal) return;
+    if (clearTrashDesc) clearTrashDesc.textContent = message;
+    pendingPermanentDeleteFn = onConfirm;
+    clearTrashModal.classList.remove('hidden');
+  }
+
   if (btnClearTrashEl && clearTrashModal) {
     btnClearTrashEl.addEventListener('click', () => {
       const trashedDocs = state.docs.filter((d) => d.trashed);
       const trashedPinport = state.trashedPinportFiles || [];
       const total = trashedDocs.length + trashedPinport.length;
       if (!total) return;
-      if (clearTrashDesc) {
-        clearTrashDesc.textContent = `This will permanently delete ${total} file${total === 1 ? '' : 's'} from Trash. This action cannot be undone.`;
-      }
-      clearTrashModal.classList.remove('hidden');
+      askPermanentDelete(
+        `This will permanently delete ${total} file${total === 1 ? '' : 's'} from Trash. This action cannot be undone.`,
+        async () => {
+          for (const doc of trashedDocs) {
+            await api(`/api/docs/${encodeURIComponent(doc.slug)}`, { method: 'DELETE' });
+          }
+          for (const pf of trashedPinport) {
+            await api(`/api/pinport/files/${encodeURIComponent(pf.id)}`, { method: 'DELETE' });
+          }
+          await loadDocsList(null, false);
+          showToast(`Permanently deleted ${total} file${total === 1 ? '' : 's'}`);
+        }
+      );
     });
   }
-  const closeClearTrash = () => clearTrashModal?.classList.add('hidden');
+  const closeClearTrash = () => {
+    pendingPermanentDeleteFn = null;
+    clearTrashModal?.classList.add('hidden');
+  };
   if (btnCloseClearTrash) btnCloseClearTrash.addEventListener('click', closeClearTrash);
   if (btnCancelClearTrash) btnCancelClearTrash.addEventListener('click', closeClearTrash);
   if (btnConfirmClearTrash) {
     btnConfirmClearTrash.addEventListener('click', async () => {
-      const trashedDocs = state.docs.filter((d) => d.trashed);
-      const trashedPinport = state.trashedPinportFiles || [];
-      for (const doc of trashedDocs) {
-        await api(`/api/docs/${encodeURIComponent(doc.slug)}`, { method: 'DELETE' });
-      }
-      for (const pf of trashedPinport) {
-        await api(`/api/pinport/files/${encodeURIComponent(pf.id)}`, { method: 'DELETE' });
-      }
+      const fn = pendingPermanentDeleteFn;
       closeClearTrash();
-      await loadDocsList(null, false);
-      const total = trashedDocs.length + trashedPinport.length;
-      showToast(`Permanently deleted ${total} file${total === 1 ? '' : 's'}`);
+      if (fn) await fn();
     });
   }
 
@@ -3433,13 +3524,15 @@
               showToast(`Restored "${title}"`);
             } },
             'sep',
-            { icon: 'del', label: 'Delete Permanently', danger: true, action: async () => {
-              const endpoint = isPinport
-                ? `/api/pinport/files/${encodeURIComponent(slug)}`
-                : `/api/docs/${encodeURIComponent(slug)}`;
-              await api(endpoint, { method: 'DELETE' });
-              await loadDocsList(null, false);
-              showToast(`Permanently deleted "${title}"`);
+            { icon: 'del', label: 'Delete Permanently', danger: true, action: () => {
+              askPermanentDelete(`This will permanently delete "${title}". This action cannot be undone.`, async () => {
+                const endpoint = isPinport
+                  ? `/api/pinport/files/${encodeURIComponent(slug)}`
+                  : `/api/docs/${encodeURIComponent(slug)}`;
+                await api(endpoint, { method: 'DELETE' });
+                await loadDocsList(null, false);
+                showToast(`Permanently deleted "${title}"`);
+              });
             } },
           ]);
           return;

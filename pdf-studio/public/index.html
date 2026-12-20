@@ -821,6 +821,43 @@
           </div>
         </div>
 
+        <!-- Vector Edit Upper Toolbar (Shown when Pen / Pencil / Vector mode is active) -->
+        <div class="vector-upper-bar hidden" id="vectorUpperBar" role="toolbar" aria-label="Vector Tools">
+          <button class="vbar-btn active" data-vact="move" title="Move Vector Nodes">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="2"/><circle cx="18" cy="18" r="2"/><path d="M8 7l8 10"/></svg>
+            <span>Move</span>
+          </button>
+          <button class="vbar-btn" data-vact="lasso" title="Lasso Select">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3 2"><ellipse cx="12" cy="11" rx="8" ry="6"/><path d="M10 17c-1 2 1 4 3 3"/></svg>
+            <span>Lasso</span>
+          </button>
+          <div class="vbar-sep"></div>
+          <button class="vbar-btn" data-vact="paint" title="Toggle / Paint Vector Fill">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M19 11l-8-8-8.6 8.6a2 2 0 0 0 0 2.8l5.2 5.2a2 2 0 0 0 2.8 0L19 11z"/><path d="M20 14s2 2.5 2 4a2 2 0 0 1-4 0c0-1.5 2-4 2-4z"/></svg>
+            <span>Paint</span>
+          </button>
+          <button class="vbar-btn" data-vact="bend" title="Bend / Smooth Path">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 18c0-8 16-8 16 0"/><circle cx="12" cy="7" r="2"/></svg>
+            <span>Bend</span>
+          </button>
+          <button class="vbar-btn" data-vact="cut" title="Cut Last Segment">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><line x1="20" y1="4" x2="8.12" y2="15.88"/><line x1="14.47" y1="14.48" x2="20" y2="20"/><line x1="8.12" y1="8.12" x2="12" y2="12"/></svg>
+            <span>Cut</span>
+          </button>
+          <button class="vbar-btn" data-vact="erase" title="Erase Last Point">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M20 20H7L3 16a2 2 0 0 1 0-2.83l10-10a2 2 0 0 1 2.83 0l5.34 5.34a2 2 0 0 1 0 2.83L13 20"/></svg>
+            <span>Erase</span>
+          </button>
+          <div class="vbar-sep"></div>
+          <button class="vbar-btn" data-vact="close-path" title="Close / Open Vector Path">
+            <span>More</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="12" height="12"><polyline points="6 9 12 15 18 9"/></svg>
+          </button>
+          <button class="vbar-btn vbar-close" data-vact="done" title="Done (Esc)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
         <!-- Bottom Floating Figma-Style Pill Toolbar (Zero Emojis, All SVG) -->
         <div class="bottom-pill" id="bottomPill" role="toolbar" aria-label="Canvas Tools">
           <!-- Pointer Group: Move / Hand / Scale -->
@@ -842,7 +879,7 @@
               </button>
               <button class="menu-item" data-tool="scale">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
-                Scale <kbd>K</kbd>
+                Scale <kbd>S / K</kbd>
               </button>
               <button class="menu-item" data-tool="ruler">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21.3 8.7L8.7 21.3a2 2 0 0 1-2.8 0l-3.2-3.2a2 2 0 0 1 0-2.8L15.3 2.7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8z"/><line x1="14" y1="7" x2="16" y2="9"/><line x1="11" y1="10" x2="13" y2="12"/><line x1="8" y1="13" x2="10" y2="15"/></svg>
@@ -906,16 +943,16 @@
               </button>
               <button class="menu-item" data-shape="polygon">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12 3 20 8 20 16 12 21 4 16 4 8"/></svg>
-                Polygon
+                Polygon <kbd>G</kbd>
               </button>
               <button class="menu-item" data-shape="star">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                Star
+                Star <kbd>⇧S</kbd>
               </button>
               <div class="menu-sep"></div>
               <button class="menu-item" data-shape="image">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
-                Image / Video…
+                Image / Video… <kbd>I</kbd>
               </button>
             </div>
           </div>

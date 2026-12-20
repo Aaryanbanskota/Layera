@@ -256,7 +256,7 @@ app.put('/api/docs/:slug', (req, res) => {
   if (typeof css === 'string') {
     fs.writeFileSync(path.join(dir, 'styles.css'), css, 'utf8');
   }
-  const nextMeta = { ...existing.meta, ...(meta || {}), updatedAt: Date.now() };
+  const nextMeta = { ...existing.meta, ...(meta || {}), trashed: meta?.trashed ?? existing.meta?.trashed ?? false, updatedAt: Date.now() };
   fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(nextMeta, null, 2), 'utf8');
 
   res.json(readDoc(slug));
