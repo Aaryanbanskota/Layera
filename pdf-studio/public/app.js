@@ -794,9 +794,15 @@
     state.doc = doc;
     state.selectedEl = null;
     state.selectedEls = [];
+    state.dragState = null;
+    state.resizeState = null;
+    state.drawState = null;
+    state.penSvg = null;
+    state.penPoints = [];
     state.activePageIndex = 0;
     state.undoStack = [];
     state.redoStack = [];
+    setTool('move');
     els.codeHtml.value = doc.html;
     els.codeCss.value = doc.css;
     updateCodeGutter();
@@ -1429,8 +1435,32 @@
       idoc.querySelectorAll('[data-pdf-hover]').forEach((n) => n.removeAttribute('data-pdf-hover'));
     });
 
+    idoc.addEventListener('keydown', (e) => {
+      if (e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true') {
+        if (e.key === 'Escape') {
+          e.target.removeAttribute('contenteditable');
+          e.target.blur();
+        }
+        return;
+      }
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      handleEditorShortcut(e);
+    });
+
     idoc.addEventListener('pointerdown', (e) => {
-      if (state.tool === 'hand') return;
+      if (state.tool === 'hand' || e.button === 1) {
+        e.preventDefault();
+        els.canvasScroll.classList.add('panning');
+        const frameRect = els.canvasFrame.getBoundingClientRect();
+        state.handPan = {
+          startX: frameRect.left + e.clientX,
+          startY: frameRect.top + e.clientY,
+          scrollL: els.canvasScroll.scrollLeft,
+          scrollT: els.canvasScroll.scrollTop,
+          inIframe: true,
+        };
+        return;
+      }
 
       // Resize handle drag
       const handle = e.target.closest('.resize-handle');
@@ -1600,6 +1630,12 @@
     });
 
     idoc.addEventListener('pointermove', (e) => {
+      if (state.handPan && state.handPan.inIframe) {
+        const frameRect = els.canvasFrame.getBoundingClientRect();
+        els.canvasScroll.scrollLeft = state.handPan.scrollL - ((frameRect.left + e.clientX) - state.handPan.startX);
+        els.canvasScroll.scrollTop = state.handPan.scrollT - ((frameRect.top + e.clientY) - state.handPan.startY);
+        return;
+      }
       if (state.rulerStart) {
         const { x: sx, y: sy, line, txt, rect, sf } = state.rulerStart;
         const x = Math.round((e.clientX - rect.left) / sf);
@@ -1705,6 +1741,10 @@
     });
 
     const endCanvasPointer = () => {
+      if (state.handPan) {
+        state.handPan = null;
+        els.canvasScroll.classList.remove('panning');
+      }
       if (state.resizeState) {
         const el = state.resizeState.el;
         state.resizeState = null;
@@ -2266,10 +2306,39 @@
     els.pageWidthMm.value = wMm;
     els.pageHeightMm.value = hMm;
 
-    let css = state.doc.css;
-    css = css.replace(/--page-width\s*:\s*[^;]+;/, `--page-width: ${wMm}mm;`);
-    css = css.replace(/--page-height\s*:\s*[^;]+;/, `--page-height: ${hMm}mm;`);
-    css = css.replace(/@page\s*\{[^}]*\}/, `@page { size: ${wMm}mm ${hMm}mm; margin: 0; }`);
+    let css = state.doc.css || '';
+    if (/--page-width\s*:/.test(css)) {
+      css = css.replace(/--page-width\s*:\s*[^;]+;/g, `--page-width: ${wMm}mm;`);
+    } else {
+      css = `:root { --page-width: ${wMm}mm; --page-height: ${hMm}mm; }\n` + css;
+    }
+    if (/--page-height\s*:/.test(css)) {
+      css = css.replace(/--page-height\s*:\s*[^;]+;/g, `--page-height: ${hMm}mm;`);
+    } else if (/--page-width\s*:/.test(css) && !/--page-height\s*:/.test(css)) {
+      css = css.replace(/(--page-width\s*:\s*[^;]+;)/, `$1\n  --page-height: ${hMm}mm;`);
+    }
+    if (/@page\s*\{[^}]*\}/.test(css)) {
+      css = css.replace(/@page\s*\{[^}]*\}/g, `@page { size: ${wMm}mm ${hMm}mm; margin: 0; }`);
+    } else {
+      css += `\n@page { size: ${wMm}mm ${hMm}mm; margin: 0; }\n`;
+    }
+    if (/\.pdf-page\s*\{[^}]*\}/.test(css)) {
+      css = css.replace(/(\.pdf-page\s*\{[^}]*?)width\s*:\s*[^;]+;/g, `$1width: ${wMm}mm;`);
+      css = css.replace(/(\.pdf-page\s*\{[^}]*?)height\s*:\s*[^;]+;/g, `$1height: ${hMm}mm;`);
+    } else {
+      css += `\n.pdf-page { width: ${wMm}mm; height: ${hMm}mm; }\n`;
+    }
+
+    const tmp = document.createElement('div');
+    tmp.innerHTML = state.doc.html || '';
+    tmp.querySelectorAll('.pdf-page').forEach((p) => {
+      if (p.style.width) p.style.width = `${wMm}mm`;
+      if (p.style.height) p.style.height = `${hMm}mm`;
+      if (p.style.minHeight) p.style.minHeight = `${hMm}mm`;
+    });
+    state.doc.html = tmp.innerHTML;
+    els.codeHtml.value = state.doc.html;
+
     state.doc.css = css;
     els.codeCss.value = css;
     renderCanvas();
@@ -2823,13 +2892,14 @@
   });
   els.prefUnit.addEventListener('change', () => { state.prefs.unit = els.prefUnit.value; });
 
-  window.addEventListener('keydown', (e) => {
+  function handleEditorShortcut(e) {
     const mod = e.ctrlKey || e.metaKey;
     if (mod && e.key === '\\') {
       e.preventDefault();
       toggleCollapseSidebars();
       return;
     }
+    if (els.studioShell.classList.contains('hidden')) return;
     if (mod && e.key.toLowerCase() === 's') {
       e.preventDefault();
       saveCurrentDoc();
@@ -2892,13 +2962,20 @@
       return;
     }
     if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.target.getAttribute && e.target.getAttribute('contenteditable') === 'true') return;
+    if (mod) return;
     const k = e.key.toLowerCase();
-    if (k === 'v') setTool('move');
-    if (k === 'h') setTool('hand');
-    if (k === 'k') setTool('scale');
-    if (k === 'm') setTool('ruler');
-    if (k === 'p' && e.shiftKey) setTool('pencil');
-    else if (k === 'p') setTool('pen');
+    if (k === 'v' || k === 'b') { e.preventDefault(); setTool('move'); }
+    else if (k === 'h') { e.preventDefault(); setTool('hand'); }
+    else if (k === 'k') { e.preventDefault(); setTool('scale'); }
+    else if (k === 'm') { e.preventDefault(); setTool('ruler'); }
+    else if (k === 'p' && e.shiftKey) { e.preventDefault(); setTool('pencil'); }
+    else if (k === 'p') { e.preventDefault(); setTool('pen'); }
+    else if (k === 't') { e.preventDefault(); els.btnQuickText?.click(); }
+    else if (k === 'f') { e.preventDefault(); pageAction('add'); }
+    else if (k === 'r') { e.preventDefault(); insertShape('rect'); }
+    else if (k === 'o' || k === 'e') { e.preventDefault(); insertShape('ellipse'); }
+    else if (k === 'l') { e.preventDefault(); insertShape('line'); }
     if (k === 'escape' && state.penSvg) {
       const finished = state.penSvg.svg;
       state.penSvg = null;
@@ -2907,7 +2984,9 @@
       selectCanvasElement(finished);
       syncHtmlFromCanvas();
     }
-  });
+  }
+
+  window.addEventListener('keydown', handleEditorShortcut);
 
   // --- Layera Smooth Update & Unboxing Flow ---
   const btnCheckUpdate = document.getElementById('btnCheckUpdate');

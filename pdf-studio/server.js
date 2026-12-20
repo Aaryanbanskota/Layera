@@ -66,7 +66,13 @@ const penpotProxy = createProxyMiddleware({
 app.use('/pinport', penpotProxy);
 
 app.use(express.json({ limit: '25mb' }));
-app.use(express.static(PUBLIC_DIR));
+app.use(express.static(PUBLIC_DIR, {
+  etag: false,
+  maxAge: 0,
+  setHeaders: (res) => {
+    res.setHeader('Cache-Control', 'no-store');
+  },
+}));
 app.use('/exports', express.static(EXPORTS_DIR));
 app.use('/doc-assets', express.static(DOCS_DIR));
 

@@ -9,6 +9,15 @@ fn is_port_open(addr: &str) -> bool {
 }
 
 fn find_workspace_dir() -> PathBuf {
+    if let Ok(custom) = std::env::var("LAYERA_HOME") {
+        let p = PathBuf::from(custom);
+        if p.join("pdf-studio").join("server.js").exists() {
+            return p.join("pdf-studio");
+        }
+        if p.join("server.js").exists() {
+            return p;
+        }
+    }
     if let Ok(exe) = std::env::current_exe() {
         for ancestor in exe.ancestors() {
             if ancestor.join("pdf-studio").join("server.js").exists() {
@@ -20,20 +29,49 @@ fn find_workspace_dir() -> PathBuf {
     if cwd.join("pdf-studio").join("server.js").exists() {
         return cwd.join("pdf-studio");
     }
+    if let Ok(home) = std::env::var("HOME") {
+        let local_repo = PathBuf::from(&home).join(".local/share/layera");
+        if local_repo.join("pdf-studio").join("server.js").exists() {
+            return local_repo.join("pdf-studio");
+        }
+        let dev_repo = PathBuf::from(&home).join("Videos/for exam/java/propozel");
+        if dev_repo.join("pdf-studio").join("server.js").exists() {
+            return dev_repo.join("pdf-studio");
+        }
+    }
+    let opt_repo = PathBuf::from("/opt/layera/pdf-studio");
+    if opt_repo.join("server.js").exists() {
+        return opt_repo;
+    }
     cwd
 }
 
-fn sync_updates_if_available(studio_dir: &Path) {
+fn sync_updates_if_available(studio_dir: &Path) -> bool {
     let repo_root = studio_dir.parent().unwrap_or(studio_dir);
     if !repo_root.join(".git").exists() {
-        return;
+        return false;
     }
+    let before = Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(repo_root)
+        .output()
+        .ok()
+        .map(|o| o.stdout)
+        .unwrap_or_default();
     let _ = Command::new("git")
         .args(["pull", "--ff-only", "origin", "main"])
         .current_dir(repo_root)
         .stdout(Stdio::null())
         .stderr(Stdio::null())
         .status();
+    let after = Command::new("git")
+        .args(["rev-parse", "HEAD"])
+        .current_dir(repo_root)
+        .output()
+        .ok()
+        .map(|o| o.stdout)
+        .unwrap_or_default();
+    before != after
 }
 
 fn open_app_window(url: &str) {
@@ -67,7 +105,15 @@ fn main() {
     let studio_dir = find_workspace_dir();
 
     println!("Checking for Layera updates...");
-    sync_updates_if_available(&studio_dir);
+    let updated = sync_updates_if_available(&studio_dir);
+    if updated {
+        let _ = Command::new("pkill")
+            .args(["-f", "node server.js"])
+            .stdout(Stdio::null())
+            .stderr(Stdio::null())
+            .status();
+        thread::sleep(Duration::from_millis(300));
+    }
 
     println!("Opening Layera...");
     if !is_port_open("127.0.0.1:4180") && studio_dir.join("server.js").exists() {
