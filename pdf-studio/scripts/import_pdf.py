@@ -14,6 +14,7 @@ import argparse
 import html
 import io
 import json
+import math
 import os
 import re
 import subprocess
@@ -265,8 +266,17 @@ def import_with_fitz(pdf_path: str, out_dir: str, title: str):
             plain_parts = []
             max_span_size = 0.0
             total_chars = 0
+            block_angle = 0.0
+            block_wmode = 0
 
             for line in b.get("lines", []):
+                if line.get("wmode", 0):
+                    block_wmode = line.get("wmode", 0)
+                ldir = line.get("dir")
+                if ldir and len(ldir) == 2 and abs(block_angle) < 1:
+                    ang = round(math.degrees(math.atan2(ldir[1], ldir[0])), 1)
+                    if abs(ang) > 2:
+                        block_angle = ang
                 merged_runs = []
                 for span in line.get("spans", []):
                     raw_text = span.get("text", "")
@@ -312,10 +322,15 @@ def import_with_fitz(pdf_path: str, out_dir: str, title: str):
             tag = "h1" if max_span_size >= body_size * 1.5 else ("h2" if max_span_size >= body_size * 1.25 else "p")
             layer_name = classify_text_layer(tag, y_pct, max_span_size, body_size, plain_text)
             ws_style = "white-space:nowrap;" if len(lines_html) == 1 and len(plain_text) < 70 else f"width:{max(w_pct + 2, 12)}%;"
+            rot_style = ""
+            if block_wmode == 1:
+                rot_style = "writing-mode:vertical-rl;"
+            elif abs(block_angle) > 2:
+                rot_style = f"transform:rotate({block_angle}deg);transform-origin:left top;"
 
             page_elements.append(
                 f'    <{tag} data-name="{layer_name}: {html.escape(plain_text[:22])}" data-layer-source="native" '
-                f'style="position:absolute;left:{x_pct}%;top:{y_pct}%;{ws_style}margin:0;z-index:2;line-height:1.22;">{joined}</{tag}>'
+                f'style="position:absolute;left:{x_pct}%;top:{y_pct}%;{ws_style}{rot_style}margin:0;z-index:2;line-height:1.22;">{joined}</{tag}>'
             )
 
         # 3. Scanned/flattened page region detection

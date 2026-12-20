@@ -2745,3 +2745,34 @@ html, body {
 .vbar-btn.active { background: #0d99ff; color: #fff; }
 .vbar-sep { width: 1px; height: 20px; background: #444444; margin: 0 4px; }
 .vbar-close { padding: 6px 8px; }
+
+/* Hide native white browser number spinners globally */
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+/* Resizable Split View Divider */
+.split-resizer {
+  width: 6px;
+  background: #222226;
+  border-left: 1px solid var(--border);
+  border-right: 1px solid var(--border);
+  cursor: col-resize;
+  flex-shrink: 0;
+  transition: background 0.15s;
+}
+.split-resizer:hover,
+.split-resizer.dragging {
+  background: var(--accent);
+}
+.studio-shell[data-nav="split"] .canvas-stage,
+.studio-shell[data-nav="split"] .code-stage {
+  flex: none;
+  min-width: 240px;
+}

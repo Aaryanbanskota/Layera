@@ -267,6 +267,7 @@
   }
 
   // --- Navigation Rail ---
+  const splitResizer = document.getElementById('splitResizer');
   function setNav(nav) {
     state.nav = nav;
     els.studioShell.dataset.nav = nav;
@@ -275,6 +276,14 @@
     const isSplit = nav === 'split';
     els.canvasStage.classList.toggle('hidden', isCodeOnly);
     els.codeStage.classList.toggle('hidden', !isCodeOnly && !isSplit);
+    if (splitResizer) splitResizer.classList.toggle('hidden', !isSplit);
+    if (isSplit) {
+      els.canvasStage.style.width = '50%';
+      els.codeStage.style.width = 'calc(50% - 6px)';
+    } else {
+      els.canvasStage.style.width = '';
+      els.codeStage.style.width = '';
+    }
     if (els.btnToggleSplitPreview) {
       els.btnToggleSplitPreview.textContent = isSplit ? 'Code Only' : 'Split Preview';
     }
@@ -282,6 +291,27 @@
     els.viewSize.classList.toggle('hidden', nav !== 'size');
     els.viewAssets.classList.toggle('hidden', nav !== 'assets');
     if (isSplit) resizeIframeToContent();
+  }
+
+  if (splitResizer) {
+    let splitDrag = null;
+    splitResizer.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      splitResizer.classList.add('dragging');
+      splitDrag = { startX: e.clientX, origCanvasW: els.canvasStage.getBoundingClientRect().width };
+    });
+    window.addEventListener('pointermove', (e) => {
+      if (!splitDrag) return;
+      const parentW = els.canvasStage.parentElement.getBoundingClientRect().width;
+      const nextCanvasW = Math.max(240, Math.min(parentW - 246, splitDrag.origCanvasW + (e.clientX - splitDrag.startX)));
+      els.canvasStage.style.width = `${nextCanvasW}px`;
+      els.codeStage.style.width = `${Math.max(240, parentW - nextCanvasW - 6)}px`;
+    });
+    window.addEventListener('pointerup', () => {
+      if (!splitDrag) return;
+      splitDrag = null;
+      splitResizer.classList.remove('dragging');
+    });
   }
 
   document.querySelectorAll('.rail-btn[data-nav]').forEach((btn) => {
@@ -879,6 +909,11 @@
     const isDraw = ['pen', 'pencil'].includes(tool);
     els.btnActivePointer.classList.toggle('active', isPointer);
     els.btnActiveDraw.classList.toggle('active', isDraw);
+    els.btnActiveText?.classList.toggle('active', tool === 'text');
+
+    if (els.canvasFrame?.contentDocument?.documentElement) {
+      els.canvasFrame.contentDocument.documentElement.dataset.tool = tool;
+    }
 
     if (isPointer) {
       els.btnActivePointer.dataset.tool = tool;
@@ -1135,6 +1170,10 @@
       .resize-handle[data-dir="s"] { left: calc(50% - 4px); bottom: -5px; cursor: ns-resize; }
       .resize-handle[data-dir="w"] { left: -5px; top: calc(50% - 4px); cursor: ew-resize; }
       .resize-handle[data-dir="e"] { right: -5px; top: calc(50% - 4px); cursor: ew-resize; }
+      html[data-tool="hand"], html[data-tool="hand"] * { cursor: grab !important; }
+      html[data-tool="scale"] .pdf-page * { cursor: nwse-resize !important; }
+      html[data-tool="text"] .pdf-page, html[data-tool="text"] .pdf-page * { cursor: text !important; }
+      html[data-tool="pen"] .pdf-page, html[data-tool="pencil"] .pdf-page, html[data-tool="ruler"] .pdf-page { cursor: crosshair !important; }
       ${gridCss}
       ${penpotCss}
     `;
@@ -1144,7 +1183,7 @@
 <head>
   <meta charset="UTF-8" />
   <base href="${baseHref}" />
-  <style>${state.doc.css}</style>
+  <style id="docCssTag">${state.doc.css}</style>
   <style>${editorCss}</style>
 </head>
 <body>${state.doc.html}</body>
@@ -1152,6 +1191,9 @@
 
     state.isInternalUpdate = true;
     els.canvasFrame.onload = () => {
+      if (els.canvasFrame.contentDocument?.documentElement) {
+        els.canvasFrame.contentDocument.documentElement.dataset.tool = state.tool || 'move';
+      }
       attachCanvasListeners();
       resizeIframeToContent();
       refreshPagesAndLayers();
@@ -1722,7 +1764,30 @@
 
       const pageEl = e.target.closest('.pdf-page');
 
-      // Ruler / Measure tool (zoom-accurate + live rubber-band preview)
+      // Click-to-place Text tool (I-beam cursor)
+      if (state.tool === 'text' && pageEl) {
+        e.preventDefault();
+        const existing = findTopPageLayer(e.target, idoc);
+        if (existing && !['IMG', 'HR', 'TABLE', 'SVG'].includes(existing.tagName) && !existing.classList.contains('pdf-shape')) {
+          selectCanvasElement(existing, true);
+          return;
+        }
+        pushUndo();
+        const rect = pageEl.getBoundingClientRect();
+        const sf = rect.width / Math.max(1, pageEl.offsetWidth);
+        const x = Math.round((e.clientX - rect.left) / sf);
+        const y = Math.round((e.clientY - rect.top) / sf);
+        const p = idoc.createElement('p');
+        p.style.cssText = `position:absolute;left:${x}px;top:${y}px;margin:0;min-width:80px;z-index:4;`;
+        p.textContent = 'Type here';
+        pageEl.appendChild(p);
+        setTool('move');
+        selectCanvasElement(p, true);
+        syncHtmlFromCanvas();
+        return;
+      }
+
+      // Ruler / Measure tool (compact, movable vector box)
       if (state.tool === 'ruler' && pageEl) {
         e.preventDefault();
         const rect = pageEl.getBoundingClientRect();
@@ -1732,7 +1797,7 @@
         if (!state.rulerStart || state.rulerStart.pageEl !== pageEl) {
           const svgNS = 'http://www.w3.org/2000/svg';
           const svg = idoc.createElementNS(svgNS, 'svg');
-          svg.setAttribute('class', 'pdf-shape');
+          svg.setAttribute('class', 'pdf-shape pdf-ruler');
           svg.dataset.name = 'Measure';
           svg.style.cssText = `position:absolute;left:0px;top:0px;width:${pageEl.clientWidth}px;height:${pageEl.clientHeight}px;pointer-events:none;z-index:9997;`;
           const line = idoc.createElementNS(svgNS, 'line');
@@ -1748,16 +1813,27 @@
           svg.appendChild(txt);
           pageEl.appendChild(svg);
           state.rulerStart = { pageEl, x, y, svg, line, txt, rect, sf };
-          showToast('Move cursor & click second point to finish measurement', 2000);
+          showToast('Click second point to finish measurement', 2000);
         } else {
-          const { svg, line, txt } = state.rulerStart;
-          const distPx = Math.hypot(x - state.rulerStart.x, y - state.rulerStart.y);
+          const { svg, line, txt, x: sx, y: sy } = state.rulerStart;
+          const distPx = Math.hypot(x - sx, y - sy);
           let valText = `${Math.round(distPx)} px`;
           if (state.prefs.unit === 'mm') valText = `${(distPx * 25.4 / 96).toFixed(1)} mm`;
           if (state.prefs.unit === 'in') valText = `${(distPx / 96).toFixed(2)} in`;
-          line.setAttribute('x2', x); line.setAttribute('y2', y);
-          txt.setAttribute('x', Math.round((state.rulerStart.x + x) / 2));
-          txt.setAttribute('y', Math.round((state.rulerStart.y + y) / 2) - 8);
+          const pad = 24;
+          const minX = Math.min(sx, x) - pad;
+          const minY = Math.min(sy, y) - pad;
+          const boxW = Math.max(48, Math.abs(x - sx) + pad * 2);
+          const boxH = Math.max(48, Math.abs(y - sy) + pad * 2);
+          svg.style.left = `${minX}px`;
+          svg.style.top = `${minY}px`;
+          svg.style.width = `${boxW}px`;
+          svg.style.height = `${boxH}px`;
+          svg.setAttribute('viewBox', `0 0 ${boxW} ${boxH}`);
+          line.setAttribute('x1', sx - minX); line.setAttribute('y1', sy - minY);
+          line.setAttribute('x2', x - minX); line.setAttribute('y2', y - minY);
+          txt.setAttribute('x', Math.round(((sx + x) / 2) - minX));
+          txt.setAttribute('y', Math.round(((sy + y) / 2) - minY) - 8);
           txt.textContent = valText;
           svg.dataset.name = `Measure (${valText})`;
           svg.style.pointerEvents = 'auto';
@@ -2022,7 +2098,19 @@
         return;
       }
       const layer = findTopPageLayer(e.target, idoc);
-      if (layer) selectCanvasElement(layer, true);
+      if (layer) {
+        const tp = layer.querySelector('textPath');
+        if (tp) {
+          const next = window.prompt('Edit curved text:', tp.textContent || '');
+          if (next !== null) {
+            pushUndo();
+            tp.textContent = next;
+            syncHtmlFromCanvas();
+          }
+          return;
+        }
+        selectCanvasElement(layer, true);
+      }
     });
 
     idoc.addEventListener('dragover', (e) => e.preventDefault());
@@ -2457,6 +2545,13 @@
       els.imageUploadInput.click();
       return;
     }
+    state.activeShape = shape;
+    if (els.btnActiveShape) {
+      els.btnActiveShape.dataset.insert = shape;
+      const iconSvg = document.querySelector(`#menuShapes .menu-item[data-shape="${shape}"] svg`);
+      if (iconSvg) els.btnActiveShape.innerHTML = iconSvg.outerHTML;
+    }
+    document.querySelectorAll('#menuShapes .menu-item').forEach((m) => m.classList.toggle('active', m.dataset.shape === shape));
     const uid = Math.random().toString(36).slice(2, 7);
     const map = {
       rect: `<div class="pdf-shape" data-name="Rectangle" style="width:180px;height:110px;background:#e2e8f0;border-radius:6px;position:relative;"></div>`,
@@ -2489,7 +2584,26 @@
   }
 
   els.btnActiveShape.addEventListener('click', () => insertShape(state.activeShape));
-  els.btnActiveText.addEventListener('click', () => insertTextKind(state.activeTextType));
+  els.btnActiveText.addEventListener('click', () => {
+    if (state.activeTextType === 'textpath') insertTextKind('textpath');
+    else setTool('text');
+  });
+
+  const btnTextHoriz = document.getElementById('btnTextHoriz');
+  const btnTextVert = document.getElementById('btnTextVert');
+  if (btnTextHoriz) {
+    btnTextHoriz.addEventListener('click', () => mutateSelected((el) => {
+      el.style.writingMode = '';
+      els.inspRotate.value = 0;
+      applyTransform(el, 0, 1);
+    }));
+  }
+  if (btnTextVert) {
+    btnTextVert.addEventListener('click', () => mutateSelected((el) => {
+      els.inspRotate.value = -90;
+      applyTransform(el, -90, 1);
+    }));
+  }
 
   document.querySelectorAll('#menuShapes .menu-item').forEach((item) => {
     item.addEventListener('click', () => {
@@ -2751,28 +2865,39 @@
     applyZoom();
   });
 
+  function applyHistorySnapshot(snap) {
+    state.doc.html = snap.html;
+    state.doc.css = snap.css;
+    els.codeHtml.value = snap.html;
+    els.codeCss.value = snap.css;
+    const idoc = els.canvasFrame?.contentDocument;
+    if (idoc && idoc.body) {
+      state.isInternalUpdate = true;
+      const cssTag = idoc.getElementById('docCssTag');
+      if (cssTag) cssTag.textContent = snap.css;
+      idoc.body.innerHTML = snap.html;
+      selectCanvasElement(null);
+      resizeIframeToContent();
+      refreshPagesAndLayers();
+      state.isInternalUpdate = false;
+    } else {
+      renderCanvas();
+    }
+    scheduleSave();
+  }
+
   function undo() {
     const prev = state.undoStack.pop();
     if (!prev || !state.doc) return;
     state.redoStack.push({ html: state.doc.html, css: state.doc.css });
-    state.doc.html = prev.html;
-    state.doc.css = prev.css;
-    els.codeHtml.value = prev.html;
-    els.codeCss.value = prev.css;
-    renderCanvas();
-    scheduleSave();
+    applyHistorySnapshot(prev);
   }
 
   function redo() {
     const next = state.redoStack.pop();
     if (!next || !state.doc) return;
     state.undoStack.push({ html: state.doc.html, css: state.doc.css });
-    state.doc.html = next.html;
-    state.doc.css = next.css;
-    els.codeHtml.value = next.html;
-    els.codeCss.value = next.css;
-    renderCanvas();
-    scheduleSave();
+    applyHistorySnapshot(next);
   }
 
   els.btnUndo.addEventListener('click', undo);
@@ -3238,7 +3363,7 @@
     else if (k === 'm') { e.preventDefault(); setTool('ruler'); }
     else if (k === 'p' && e.shiftKey) { e.preventDefault(); setTool('pencil'); }
     else if (k === 'p') { e.preventDefault(); setTool('pen'); }
-    else if (k === 't') { e.preventDefault(); els.btnQuickText?.click(); }
+    else if (k === 't') { e.preventDefault(); setTool('text'); }
     else if (k === 'f') { e.preventDefault(); pageAction('add'); }
     else if (k === 'r') { e.preventDefault(); insertShape('rect'); }
     else if (k === 'o' || k === 'e') { e.preventDefault(); insertShape('ellipse'); }
