@@ -187,6 +187,7 @@ app.get('/api/docs', (_req, res) => {
         pageSize: doc?.meta?.pageSize || 'A4',
         mode: doc?.meta?.mode || 'pdf-studio',
         starred: Boolean(doc?.meta?.starred),
+        trashed: Boolean(doc?.meta?.trashed),
         pages: doc?.meta?.pages || 1,
         updatedAt: doc?.meta?.updatedAt || stat.mtimeMs,
         sourcePdf: doc?.meta?.sourcePdf || null,
@@ -252,6 +253,24 @@ app.put('/api/docs/:slug', (req, res) => {
   fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(nextMeta, null, 2), 'utf8');
 
   res.json(readDoc(slug));
+});
+
+app.post('/api/docs/:slug/trash', (req, res) => {
+  const dir = getDocDir(req.params.slug);
+  if (!fs.existsSync(dir)) return res.status(404).json({ error: 'Document not found' });
+  const existing = readDoc(req.params.slug);
+  const nextMeta = { ...existing.meta, trashed: true, updatedAt: Date.now() };
+  fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(nextMeta, null, 2), 'utf8');
+  res.json({ ok: true });
+});
+
+app.post('/api/docs/:slug/restore', (req, res) => {
+  const dir = getDocDir(req.params.slug);
+  if (!fs.existsSync(dir)) return res.status(404).json({ error: 'Document not found' });
+  const existing = readDoc(req.params.slug);
+  const nextMeta = { ...existing.meta, trashed: false, updatedAt: Date.now() };
+  fs.writeFileSync(path.join(dir, 'meta.json'), JSON.stringify(nextMeta, null, 2), 'utf8');
+  res.json({ ok: true });
 });
 
 app.delete('/api/docs/:slug', (req, res) => {

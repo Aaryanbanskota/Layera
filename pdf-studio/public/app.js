@@ -318,7 +318,58 @@
     }
   }
 
+  function syncHorizontalCarousel(container, arrowBtn, dotsEl) {
+    if (!container) return;
+    const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
+    const atEnd = maxScroll > 8 && container.scrollLeft >= maxScroll - 8;
+    if (arrowBtn) {
+      arrowBtn.textContent = atEnd ? '←' : '→';
+      arrowBtn.title = atEnd ? 'Scroll back' : 'Scroll right';
+      arrowBtn.style.visibility = maxScroll > 8 ? 'visible' : 'hidden';
+    }
+    if (dotsEl) {
+      const totalPages = Math.max(1, Math.ceil(container.scrollWidth / Math.max(1, container.clientWidth)));
+      const currentPage = maxScroll > 8
+        ? Math.min(totalPages - 1, Math.round((container.scrollLeft / maxScroll) * (totalPages - 1)))
+        : 0;
+      dotsEl.innerHTML = '';
+      for (let i = 0; i < totalPages; i++) {
+        const dot = document.createElement('span');
+        dot.className = `c-dot ${i === currentPage ? 'active' : ''}`;
+        dot.addEventListener('click', () => {
+          const targetX = totalPages > 1 ? (i / (totalPages - 1)) * maxScroll : 0;
+          container.scrollTo({ left: targetX, behavior: 'smooth' });
+        });
+        dotsEl.appendChild(dot);
+      }
+    }
+  }
+
   function renderHomeDashboard() {
+    const isSettings = state.homeFilter === 'settings';
+    const tplSec = document.getElementById('homeTemplatesSection');
+    const filesSec = document.getElementById('homeFilesSection');
+    const settingsView = document.getElementById('homeSettingsView');
+    if (tplSec) tplSec.classList.toggle('hidden', isSettings);
+    if (filesSec) filesSec.classList.toggle('hidden', isSettings);
+    if (settingsView) settingsView.classList.toggle('hidden', !isSettings);
+
+    const titles = {
+      all: 'Recents',
+      'pdf-studio': 'PDF Studio',
+      penpot: 'Pinport',
+      starred: 'Starred',
+      trash: 'Trash',
+      settings: 'Settings',
+    };
+    els.homeSectionTitle.textContent = titles[state.homeFilter] || 'Recents';
+    if (isSettings) return;
+
+    const filesLabel = document.getElementById('homeFilesLabel');
+    if (filesLabel) {
+      filesLabel.textContent = state.homeFilter === 'trash' ? 'Trash' : 'Recent Files';
+    }
+
     const q = state.homeSearch.trim().toLowerCase();
     const pdfItems = state.docs.map((d) => ({ ...d, _kind: 'pdf' }));
     const pinportItems = (state.pinportFiles || []).map((f) => ({
@@ -326,6 +377,7 @@
       title: f.name,
       mode: 'penpot',
       starred: false,
+      trashed: false,
       pages: 1,
       url: f.url,
       projectName: f.projectName,
@@ -334,44 +386,48 @@
 
     const combined = [...pinportItems, ...pdfItems];
     const filtered = combined.filter((d) => {
-      if (state.homeFilter === 'pdf-studio' && d._kind === 'pinport') return false;
-      if (state.homeFilter === 'penpot' && d._kind !== 'pinport') return false;
-      if (state.homeFilter === 'starred' && !d.starred) return false;
-      if (state.homeFilter === 'trash') return false;
+      if (state.homeFilter === 'trash') {
+        if (!d.trashed) return false;
+      } else {
+        if (d.trashed) return false;
+        if (state.homeFilter === 'pdf-studio' && d._kind === 'pinport') return false;
+        if (state.homeFilter === 'penpot' && d._kind !== 'pinport') return false;
+        if (state.homeFilter === 'starred' && !d.starred) return false;
+      }
       if (q && !d.title.toLowerCase().includes(q) && !String(d.slug).toLowerCase().includes(q)) return false;
       return true;
     });
 
-    const titles = { all: 'Recents', 'pdf-studio': 'PDF Studio', penpot: 'Pinport', starred: 'Starred', trash: 'Trash' };
-    els.homeSectionTitle.textContent = titles[state.homeFilter] || 'Recents';
-
-    const pageSize = 3;
-    const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
-    if (state.filesPage >= totalPages) state.filesPage = 0;
-    const visible = filtered.slice(state.filesPage * pageSize, state.filesPage * pageSize + pageSize);
-
-    const filesDots = document.getElementById('filesDots');
-    if (filesDots) {
-      filesDots.innerHTML = '';
-      for (let i = 0; i < totalPages; i++) {
-        const dot = document.createElement('span');
-        dot.className = `c-dot ${i === state.filesPage ? 'active' : ''}`;
-        dot.addEventListener('click', () => { state.filesPage = i; renderHomeDashboard(); });
-        filesDots.appendChild(dot);
-      }
-    }
-
     els.homeFilesGrid.innerHTML = '';
-    if (!visible.length) {
-      els.homeFilesGrid.innerHTML = '<div class="hint-text" style="grid-column:1/-1;">No files in this view yet.</div>';
+    if (!filtered.length) {
+      els.homeFilesGrid.innerHTML = `<div class="hint-text" style="grid-column:1/-1;">${state.homeFilter === 'trash' ? 'Trash is empty.' : 'No files in this view yet.'}</div>`;
+      syncHorizontalCarousel(els.homeFilesGrid, document.getElementById('filesNextBtn'), document.getElementById('filesDots'));
       return;
     }
 
     const STAR_SVG = '<svg viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>';
-    visible.forEach((d) => {
+    const TRASH_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>';
+    filtered.forEach((d) => {
       const card = document.createElement('div');
       card.className = 'home-file-card';
       const isPinport = d._kind === 'pinport';
+      let actionsHtml = '';
+      if (!isPinport) {
+        if (state.homeFilter === 'trash') {
+          actionsHtml = `
+            <div class="home-card-actions" style="opacity:1;">
+              <button class="home-card-action-btn" data-act="restore" title="Restore file">Restore</button>
+              <button class="home-card-action-btn danger" data-act="purge" title="Delete permanently">Delete</button>
+            </div>
+          `;
+        } else {
+          actionsHtml = `
+            <div class="home-card-actions">
+              <button class="home-card-action-btn danger" data-act="trash" title="Move to Trash">${TRASH_SVG}</button>
+            </div>
+          `;
+        }
+      }
       card.innerHTML = `
         <div class="home-file-thumb">
           <div class="home-file-paper">
@@ -380,7 +436,8 @@
             <div class="paper-bar short"></div>
             <div class="paper-bar"></div>
           </div>
-          ${isPinport ? '' : `<button class="home-star-btn ${d.starred ? 'starred' : ''}" title="Star file">${STAR_SVG}</button>`}
+          ${actionsHtml}
+          ${isPinport || state.homeFilter === 'trash' ? '' : `<button class="home-star-btn ${d.starred ? 'starred' : ''}" title="Star file">${STAR_SVG}</button>`}
         </div>
         <div class="home-file-meta">
           <div class="home-file-title">${d.title}</div>
@@ -391,18 +448,49 @@
         </div>
       `;
       if (!isPinport) {
-        card.querySelector('.home-star-btn').addEventListener('click', async (e) => {
-          e.stopPropagation();
-          d.starred = !d.starred;
-          await api(`/api/docs/${encodeURIComponent(d.slug)}`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ meta: { starred: d.starred } }),
+        const starBtn = card.querySelector('.home-star-btn');
+        if (starBtn) {
+          starBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            d.starred = !d.starred;
+            await api(`/api/docs/${encodeURIComponent(d.slug)}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ meta: { starred: d.starred } }),
+            });
+            renderHomeDashboard();
           });
-          renderHomeDashboard();
-        });
+        }
+        const trashBtn = card.querySelector('[data-act="trash"]');
+        if (trashBtn) {
+          trashBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            await api(`/api/docs/${encodeURIComponent(d.slug)}/trash`, { method: 'POST' });
+            await loadDocsList(null, false);
+            showToast(`Moved "${d.title}" to Trash`);
+          });
+        }
+        const restoreBtn = card.querySelector('[data-act="restore"]');
+        if (restoreBtn) {
+          restoreBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            await api(`/api/docs/${encodeURIComponent(d.slug)}/restore`, { method: 'POST' });
+            await loadDocsList(null, false);
+            showToast(`Restored "${d.title}"`);
+          });
+        }
+        const purgeBtn = card.querySelector('[data-act="purge"]');
+        if (purgeBtn) {
+          purgeBtn.addEventListener('click', async (e) => {
+            e.stopPropagation();
+            await api(`/api/docs/${encodeURIComponent(d.slug)}`, { method: 'DELETE' });
+            await loadDocsList(null, false);
+            showToast(`Permanently deleted "${d.title}"`);
+          });
+        }
       }
       const openItem = () => {
+        if (state.homeFilter === 'trash') return;
         if (isPinport) {
           window.location.href = d.url;
         } else {
@@ -414,9 +502,14 @@
       card.addEventListener('click', openItem);
       els.homeFilesGrid.appendChild(card);
     });
+
+    requestAnimationFrame(() => {
+      syncHorizontalCarousel(els.homeFilesGrid, document.getElementById('filesNextBtn'), document.getElementById('filesDots'));
+      syncHorizontalCarousel(document.getElementById('homeTemplatesRow'), document.getElementById('tplNextBtn'), document.getElementById('tplDots'));
+    });
   }
 
-  document.querySelectorAll('.home-nav-btn').forEach((btn) => {
+  document.querySelectorAll('.home-nav-btn[data-hfilter]').forEach((btn) => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.home-nav-btn').forEach((b) => b.classList.remove('active'));
       btn.classList.add('active');
@@ -432,22 +525,28 @@
     });
   }
 
+  const homeTemplatesRow = document.getElementById('homeTemplatesRow');
   const tplNextBtn = document.getElementById('tplNextBtn');
-  if (tplNextBtn) {
-    tplNextBtn.addEventListener('click', () => {
-      const cards = Array.from(document.querySelectorAll('#homeTemplatesRow .home-tpl-card'));
-      state.tplPage = (state.tplPage + 1) % 2;
-      const start = state.tplPage * 3;
-      cards.forEach((c, idx) => c.classList.toggle('hidden', idx < start || idx >= start + 3));
-      document.querySelectorAll('#tplDots .c-dot').forEach((d, idx) => d.classList.toggle('active', idx === state.tplPage));
-    });
-  }
-
-  const filesNextBtn = document.getElementById('filesNextBtn');
-  if (filesNextBtn) {
-    filesNextBtn.addEventListener('click', () => {
-      state.filesPage += 1;
-      renderHomeDashboard();
+  const tplDots = document.getElementById('tplDots');
+  if (homeTemplatesRow && tplNextBtn) {
+    const wireScroll = (row, btn, dots) => {
+      row.addEventListener('scroll', () => syncHorizontalCarousel(row, btn, dots));
+      btn.addEventListener('click', () => {
+        const maxScroll = Math.max(0, row.scrollWidth - row.clientWidth);
+        if (row.scrollLeft >= maxScroll - 8) {
+          row.scrollTo({ left: 0, behavior: 'smooth' });
+        } else {
+          row.scrollBy({ left: row.clientWidth * 0.85, behavior: 'smooth' });
+        }
+      });
+    };
+    wireScroll(homeTemplatesRow, tplNextBtn, tplDots);
+    if (els.homeFilesGrid) {
+      wireScroll(els.homeFilesGrid, document.getElementById('filesNextBtn'), document.getElementById('filesDots'));
+    }
+    window.addEventListener('resize', () => {
+      syncHorizontalCarousel(homeTemplatesRow, tplNextBtn, tplDots);
+      syncHorizontalCarousel(els.homeFilesGrid, document.getElementById('filesNextBtn'), document.getElementById('filesDots'));
     });
   }
 
@@ -657,31 +756,24 @@
   // --- Document Loading & Saving ---
   async function loadDocsList(selectSlug = null, autoOpen = true) {
     const { docs } = await api('/api/docs');
-    state.docs = docs;
+    state.docs = docs || [];
     els.docSelect.innerHTML = '';
 
-    if (docs.length === 0) {
-      const tpl = window.PDF_TEMPLATES.proposal;
-      const created = await api('/api/docs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: tpl.title, html: tpl.html, css: tpl.css, meta: { mode: 'pdf-studio' } }),
-      });
-      return loadDocsList(created.slug, autoOpen);
-    }
-
-    for (const d of docs) {
+    for (const d of state.docs.filter((item) => !item.trashed)) {
       const opt = document.createElement('option');
       opt.value = d.slug;
       opt.textContent = d.title;
       els.docSelect.appendChild(opt);
     }
 
-    const target = selectSlug && docs.some((d) => d.slug === selectSlug) ? selectSlug : docs[0].slug;
-    els.docSelect.value = target;
+    const activeDocs = state.docs.filter((item) => !item.trashed);
+    const target = selectSlug && activeDocs.some((d) => d.slug === selectSlug)
+      ? selectSlug
+      : (activeDocs[0]?.slug || null);
+    if (target) els.docSelect.value = target;
     await loadPinportLiveFiles();
     renderHomeDashboard();
-    if (autoOpen) await openDoc(target);
+    if (autoOpen && target) await openDoc(target);
   }
 
   async function openDoc(slug) {
@@ -2907,28 +2999,72 @@
     btn.addEventListener('click', () => downloadWithLiveProgress(btn.dataset.os));
   });
 
-  if (btnCheckUpdate) {
-    btnCheckUpdate.addEventListener('click', async () => {
-      showToast('Checking GitHub for updates...');
-      try {
-        const chk = await api('/api/layera/check-update');
-        if (chk.upToDate) {
-          showToast(chk.error ? chk.error : 'Layera is up to date');
-        } else {
-          showToast(`Updating (${chk.behindCount} new commit(s))...`);
-          const res = await api('/api/layera/apply-update', { method: 'POST' });
-          if (res.ok) {
-            showToast('Updated from GitHub! Reloading...');
-            setTimeout(() => window.location.reload(), 1200);
-          }
-        }
-      } catch (err) {
-        showToast(`Update check failed: ${err.message}`);
+  const settingAutoUpdate = document.getElementById('settingAutoUpdate');
+  const settingsCheckBtn = document.getElementById('settingsCheckBtn');
+  const settingsApplyBtn = document.getElementById('settingsApplyBtn');
+  const settingsUpdateStatus = document.getElementById('settingsUpdateStatus');
+  const settingsVersionBadge = document.getElementById('settingsVersionBadge');
+  const settingsCommitBadge = document.getElementById('settingsCommitBadge');
+
+  async function runUpdateCheck(silent = false) {
+    if (!silent) showToast('Checking GitHub for updates...');
+    if (settingsUpdateStatus) settingsUpdateStatus.textContent = 'Checking GitHub for updates...';
+    try {
+      const ver = await api('/api/layera/version').catch(() => null);
+      if (ver && settingsVersionBadge) settingsVersionBadge.textContent = `v${ver.version || '1.0.0'}`;
+      if (ver && settingsCommitBadge) settingsCommitBadge.textContent = ver.commit || 'HEAD';
+
+      const chk = await api('/api/layera/check-update');
+      if (chk.upToDate) {
+        const msg = chk.error ? chk.error : 'Layera is up to date';
+        if (settingsUpdateStatus) settingsUpdateStatus.textContent = msg;
+        if (settingsApplyBtn) settingsApplyBtn.classList.add('hidden');
+        if (!silent) showToast(msg);
+      } else {
+        const msg = `Update available: ${chk.behindCount} new commit(s) on GitHub.`;
+        if (settingsUpdateStatus) settingsUpdateStatus.textContent = msg;
+        if (settingsApplyBtn) settingsApplyBtn.classList.remove('hidden');
+        showToast(msg);
       }
+    } catch (err) {
+      if (settingsUpdateStatus) settingsUpdateStatus.textContent = `Update check failed: ${err.message}`;
+      if (!silent) showToast(`Update check failed: ${err.message}`);
+    }
+  }
+
+  async function applyGitHubUpdate() {
+    if (settingsUpdateStatus) settingsUpdateStatus.textContent = 'Pulling latest updates from GitHub...';
+    showToast('Updating Layera from GitHub...');
+    try {
+      const res = await api('/api/layera/apply-update', { method: 'POST' });
+      if (res.ok) {
+        if (settingsUpdateStatus) settingsUpdateStatus.textContent = 'Updated! Reloading...';
+        showToast('Updated from GitHub! Reloading...');
+        setTimeout(() => window.location.reload(), 1200);
+      }
+    } catch (err) {
+      if (settingsUpdateStatus) settingsUpdateStatus.textContent = `Update failed: ${err.message}`;
+      showToast(`Update failed: ${err.message}`);
+    }
+  }
+
+  if (settingAutoUpdate) {
+    settingAutoUpdate.checked = localStorage.getItem('layera_auto_update') !== 'false';
+    settingAutoUpdate.addEventListener('change', () => {
+      localStorage.setItem('layera_auto_update', settingAutoUpdate.checked ? 'true' : 'false');
     });
+  }
+  if (settingsCheckBtn) settingsCheckBtn.addEventListener('click', () => runUpdateCheck(false));
+  if (settingsApplyBtn) settingsApplyBtn.addEventListener('click', applyGitHubUpdate);
+
+  if (btnCheckUpdate) {
+    btnCheckUpdate.addEventListener('click', () => runUpdateCheck(false));
   }
 
   loadDocsList();
   loadWorkspacePdfs();
   connectSSE();
+  if (localStorage.getItem('layera_auto_update') !== 'false') {
+    runUpdateCheck(true);
+  }
 })();

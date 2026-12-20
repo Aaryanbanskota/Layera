@@ -40,6 +40,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
           Trash
         </button>
+        <button class="home-nav-btn" data-hfilter="settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          Settings
+        </button>
         <button class="home-nav-btn" id="btnDownloadApp" style="margin-top:8px;">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
           Download App
@@ -75,10 +79,10 @@
         </div>
       </header>
 
-      <section class="home-section">
+      <section class="home-section" id="homeTemplatesSection">
         <div class="home-sec-head">
           <span class="home-section-label">Start from Template</span>
-          <button id="tplNextBtn" class="home-arrow-btn" title="Next templates">→</button>
+          <button id="tplNextBtn" class="home-arrow-btn" title="Scroll templates">→</button>
         </div>
         <div class="home-templates-row three-col" id="homeTemplatesRow">
           <button class="home-tpl-card" data-htpl="proposal" data-hmode="pdf-studio">
@@ -96,12 +100,12 @@
             <strong>Modern Resume</strong>
             <span>PDF Studio · A4</span>
           </button>
-          <button class="home-tpl-card hidden" data-htpl="penpot" data-hmode="penpot">
+          <button class="home-tpl-card" data-htpl="penpot" data-hmode="penpot">
             <div class="tpl-preview tpl-purple"><span>PINPORT</span></div>
             <strong>Pinport Vector Board</strong>
             <span>Pinport · Artboard</span>
           </button>
-          <button class="home-tpl-card hidden" data-htpl="blank" data-hmode="pdf-studio">
+          <button class="home-tpl-card" data-htpl="blank" data-hmode="pdf-studio">
             <div class="tpl-preview tpl-dark"><span>BLANK</span></div>
             <strong>Blank Document</strong>
             <span>PDF Studio · A4</span>
@@ -112,13 +116,62 @@
         </div>
       </section>
 
-      <section class="home-section">
+      <section class="home-section" id="homeFilesSection">
         <div class="home-sec-head">
-          <span class="home-section-label">Recent Files</span>
-          <button id="filesNextBtn" class="home-arrow-btn" title="Next files">→</button>
+          <span class="home-section-label" id="homeFilesLabel">Recent Files</span>
+          <button id="filesNextBtn" class="home-arrow-btn" title="Scroll files">→</button>
         </div>
         <div id="homeFilesGrid" class="home-files-grid three-col"></div>
         <div class="carousel-dots" id="filesDots"></div>
+      </section>
+
+      <section class="home-section hidden" id="homeSettingsView">
+        <div class="settings-panel">
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <div>
+                <h3>Application &amp; Updates</h3>
+                <p>Manage Layera updates from GitHub without reinstalling.</p>
+              </div>
+              <span class="settings-version-badge" id="settingsVersionBadge">v1.0.0</span>
+            </div>
+            <div class="settings-row">
+              <div>
+                <strong>Check for updates on startup</strong>
+                <div class="settings-sub">Automatically check GitHub for new releases when Layera opens.</div>
+              </div>
+              <label class="settings-switch">
+                <input type="checkbox" id="settingAutoUpdate" checked />
+                <span class="settings-slider"></span>
+              </label>
+            </div>
+            <div class="settings-row">
+              <div>
+                <strong>Update Status</strong>
+                <div class="settings-sub" id="settingsUpdateStatus">Ready to check GitHub for updates.</div>
+              </div>
+              <div class="settings-actions">
+                <button id="settingsCheckBtn" class="home-pill-cta dark">Check for Updates</button>
+                <button id="settingsApplyBtn" class="home-pill-cta blue hidden">Install Update</button>
+              </div>
+            </div>
+          </div>
+          <div class="settings-card">
+            <div class="settings-card-head">
+              <div>
+                <h3>Repository &amp; Local Storage</h3>
+                <p>Layera runs locally and keeps PDF Studio &amp; Pinport files isolated.</p>
+              </div>
+            </div>
+            <div class="settings-row">
+              <div>
+                <strong>GitHub Repository</strong>
+                <div class="settings-sub">https://github.com/Aaryanbanskota/Layera.git</div>
+              </div>
+              <span class="settings-commit-badge" id="settingsCommitBadge">HEAD</span>
+            </div>
+          </div>
+        </div>
       </section>
     </main>
   </div>
