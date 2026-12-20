@@ -318,8 +318,18 @@
     }
   }
 
-  function syncHorizontalCarousel(container, arrowBtn, dotsEl) {
+  function syncHorizontalCarousel(container, arrowBtn, dotsEl, itemCount = null) {
     if (!container) return;
+    const count = itemCount !== null ? itemCount : container.children.length;
+    if (count === 0) {
+      if (arrowBtn) arrowBtn.style.visibility = 'hidden';
+      if (dotsEl) {
+        dotsEl.innerHTML = '';
+        dotsEl.classList.add('hidden');
+      }
+      return;
+    }
+    if (dotsEl) dotsEl.classList.remove('hidden');
     const maxScroll = Math.max(0, container.scrollWidth - container.clientWidth);
     const atEnd = maxScroll > 8 && container.scrollLeft >= maxScroll - 8;
     if (arrowBtn) {
@@ -328,7 +338,9 @@
       arrowBtn.style.visibility = maxScroll > 8 ? 'visible' : 'hidden';
     }
     if (dotsEl) {
-      const totalPages = Math.max(1, Math.ceil(container.scrollWidth / Math.max(1, container.clientWidth)));
+      const totalPages = maxScroll > 8
+        ? Math.max(2, Math.ceil(container.scrollWidth / Math.max(1, container.clientWidth)))
+        : 1;
       const currentPage = maxScroll > 8
         ? Math.min(totalPages - 1, Math.round((container.scrollLeft / maxScroll) * (totalPages - 1)))
         : 0;
@@ -401,7 +413,7 @@
     els.homeFilesGrid.innerHTML = '';
     if (!filtered.length) {
       els.homeFilesGrid.innerHTML = `<div class="hint-text" style="grid-column:1/-1;">${state.homeFilter === 'trash' ? 'Trash is empty.' : 'No files in this view yet.'}</div>`;
-      syncHorizontalCarousel(els.homeFilesGrid, document.getElementById('filesNextBtn'), document.getElementById('filesDots'));
+      syncHorizontalCarousel(els.homeFilesGrid, document.getElementById('filesNextBtn'), document.getElementById('filesDots'), 0);
       return;
     }
 
@@ -2897,8 +2909,7 @@
     }
   });
 
-  // --- Layera Smooth Byte-Tracked Download & Self-Updater ---
-  const btnDownloadApp = document.getElementById('btnDownloadApp');
+  // --- Layera Smooth Update & Unboxing Flow ---
   const btnCheckUpdate = document.getElementById('btnCheckUpdate');
   const layeraInstaller = document.getElementById('layeraInstaller');
   const instIconClosed = document.getElementById('instIconClosed');
@@ -2908,96 +2919,12 @@
   const instFill = document.getElementById('instFill');
   const instPct = document.getElementById('instPct');
   const instSub = document.getElementById('instSub');
-  const instOsRow = document.getElementById('instOsRow');
-  const instCloseBtn = document.getElementById('instCloseBtn');
 
-  function setInstallerVisual(stage) {
-    instIconClosed.classList.toggle('active', stage === 'closed');
-    instIconOpen.classList.toggle('active', stage === 'open');
-    instLogoLayera.classList.toggle('active', stage === 'logo');
-  }
-
-  function openInstallerModal() {
-    if (!layeraInstaller) return;
-    layeraInstaller.classList.remove('hidden');
-    setInstallerVisual('closed');
-    instTitle.textContent = 'Select your platform to download Layera';
-    instFill.style.width = '0%';
-    instPct.textContent = '0%';
-    instSub.textContent = 'Ready to download';
-    instOsRow.classList.remove('hidden');
-  }
-
-  async function downloadWithLiveProgress(osName) {
-    const filenames = {
-      linux: 'layera_1.0.0_amd64.deb',
-      windows: 'install-layera-windows.bat',
-      macos: 'install-layera-macos.command',
-    };
-    setInstallerVisual('closed');
-    instTitle.textContent = 'Opening box and downloading Layera...';
-    instFill.style.width = '2%';
-    instPct.textContent = '0%';
-    instSub.textContent = 'Connecting...';
-
-    try {
-      const res = await fetch(`/api/layera/download/${osName}`);
-      if (!res.ok) throw new Error('Download failed');
-
-      const total = Number(res.headers.get('Content-Length')) || 0;
-      const reader = res.body?.getReader();
-      const chunks = [];
-      let received = 0;
-
-      if (reader) {
-        while (true) {
-          const { done, value } = await reader.read();
-          if (done) break;
-          chunks.push(value);
-          received += value.byteLength;
-          const pct = total > 0 ? Math.min(99, Math.round((received / total) * 100)) : 50;
-          instFill.style.width = `${pct}%`;
-          instPct.textContent = `${pct}% Done`;
-          const kbDone = Math.round(received / 1024);
-          const kbTotal = total > 0 ? Math.round(total / 1024) : kbDone;
-          const kbLeft = Math.max(0, kbTotal - kbDone);
-          instSub.textContent = `${kbDone} KB downloaded · ${kbLeft} KB remaining`;
-
-          if (pct >= 50 && pct < 90) {
-            setInstallerVisual('open');
-            instTitle.textContent = 'Unpacking components and features...';
-          } else if (pct >= 90) {
-            setInstallerVisual('logo');
-            instTitle.textContent = 'Welcome to Layera';
-          }
-        }
-      } else {
-        chunks.push(await res.blob());
-      }
-
-      setInstallerVisual('logo');
-      instFill.style.width = '100%';
-      instPct.textContent = '100% Done';
-      instTitle.textContent = 'Welcome to Layera';
-      instSub.textContent = `Download complete (${filenames[osName] || 'layera'})`;
-
-      const blob = new Blob(chunks);
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = filenames[osName] || 'layera-installer';
-      a.click();
-      URL.revokeObjectURL(a.href);
-    } catch (err) {
-      instSub.textContent = err.message;
-      showToast(`Download error: ${err.message}`);
-    }
-  }
-
-  if (btnDownloadApp) btnDownloadApp.addEventListener('click', openInstallerModal);
-  if (instCloseBtn) instCloseBtn.addEventListener('click', () => layeraInstaller.classList.add('hidden'));
-  document.querySelectorAll('[data-os]').forEach((btn) => {
-    btn.addEventListener('click', () => downloadWithLiveProgress(btn.dataset.os));
-  });
+  const updateConfirmModal = document.getElementById('updateConfirmModal');
+  const updateConfirmInfo = document.getElementById('updateConfirmInfo');
+  const btnCloseUpdateConfirm = document.getElementById('btnCloseUpdateConfirm');
+  const btnCancelUpdate = document.getElementById('btnCancelUpdate');
+  const btnConfirmUpdate = document.getElementById('btnConfirmUpdate');
 
   const settingAutoUpdate = document.getElementById('settingAutoUpdate');
   const settingsCheckBtn = document.getElementById('settingsCheckBtn');
@@ -3005,6 +2932,24 @@
   const settingsUpdateStatus = document.getElementById('settingsUpdateStatus');
   const settingsVersionBadge = document.getElementById('settingsVersionBadge');
   const settingsCommitBadge = document.getElementById('settingsCommitBadge');
+
+  function setInstallerVisual(stage) {
+    instIconClosed.classList.toggle('active', stage === 'closed');
+    instIconOpen.classList.toggle('active', stage === 'open');
+    instLogoLayera.classList.toggle('active', stage === 'logo');
+  }
+
+  function showUpdatePrompt(behindCount) {
+    if (!updateConfirmModal) return;
+    if (updateConfirmInfo) {
+      updateConfirmInfo.textContent = `${behindCount} new update commit(s) are ready to install from GitHub.`;
+    }
+    updateConfirmModal.classList.remove('hidden');
+  }
+
+  function closeUpdatePrompt() {
+    if (updateConfirmModal) updateConfirmModal.classList.add('hidden');
+  }
 
   async function runUpdateCheck(silent = false) {
     if (!silent) showToast('Checking GitHub for updates...');
@@ -3024,7 +2969,11 @@
         const msg = `Update available: ${chk.behindCount} new commit(s) on GitHub.`;
         if (settingsUpdateStatus) settingsUpdateStatus.textContent = msg;
         if (settingsApplyBtn) settingsApplyBtn.classList.remove('hidden');
-        showToast(msg);
+        if (silent) {
+          showToast(msg);
+        } else {
+          showUpdatePrompt(chk.behindCount);
+        }
       }
     } catch (err) {
       if (settingsUpdateStatus) settingsUpdateStatus.textContent = `Update check failed: ${err.message}`;
@@ -3032,21 +2981,58 @@
     }
   }
 
-  async function applyGitHubUpdate() {
-    if (settingsUpdateStatus) settingsUpdateStatus.textContent = 'Pulling latest updates from GitHub...';
-    showToast('Updating Layera from GitHub...');
+  const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  async function startUpdateFlow() {
+    closeUpdatePrompt();
+    els.homeDashboard.classList.add('hidden');
+    els.studioShell.classList.add('hidden');
+    if (!layeraInstaller) return;
+    layeraInstaller.classList.remove('hidden');
+
+    setInstallerVisual('closed');
+    instTitle.textContent = 'Unboxing update from box...';
+    instFill.style.width = '12%';
+    instPct.textContent = '12% Done';
+    instSub.textContent = 'Preparing Layera update package...';
+    await sleep(650);
+
+    setInstallerVisual('open');
+    instTitle.textContent = 'Opening the box...';
+    instFill.style.width = '40%';
+    instPct.textContent = '40% Done';
+    instSub.textContent = 'Unpacking update archive...';
+    await sleep(650);
+
+    instTitle.textContent = 'Taking out features from the box...';
+    instFill.style.width = '72%';
+    instPct.textContent = '72% Done';
+    instSub.textContent = 'Installing PDF Studio & Pinport updates...';
+
     try {
       const res = await api('/api/layera/apply-update', { method: 'POST' });
       if (res.ok) {
-        if (settingsUpdateStatus) settingsUpdateStatus.textContent = 'Updated! Reloading...';
-        showToast('Updated from GitHub! Reloading...');
-        setTimeout(() => window.location.reload(), 1200);
+        instFill.style.width = '100%';
+        instPct.textContent = '100% Done';
+        setInstallerVisual('logo');
+        instTitle.textContent = 'Install complete! Opening Layera...';
+        instSub.textContent = 'Layera is up to date';
+        await sleep(900);
+        window.location.reload();
       }
     } catch (err) {
-      if (settingsUpdateStatus) settingsUpdateStatus.textContent = `Update failed: ${err.message}`;
+      instTitle.textContent = 'Update failed';
+      instSub.textContent = err.message;
+      await sleep(1800);
+      layeraInstaller.classList.add('hidden');
+      els.homeDashboard.classList.remove('hidden');
       showToast(`Update failed: ${err.message}`);
     }
   }
+
+  if (btnCloseUpdateConfirm) btnCloseUpdateConfirm.addEventListener('click', closeUpdatePrompt);
+  if (btnCancelUpdate) btnCancelUpdate.addEventListener('click', closeUpdatePrompt);
+  if (btnConfirmUpdate) btnConfirmUpdate.addEventListener('click', startUpdateFlow);
 
   if (settingAutoUpdate) {
     settingAutoUpdate.checked = localStorage.getItem('layera_auto_update') !== 'false';
@@ -3055,7 +3041,7 @@
     });
   }
   if (settingsCheckBtn) settingsCheckBtn.addEventListener('click', () => runUpdateCheck(false));
-  if (settingsApplyBtn) settingsApplyBtn.addEventListener('click', applyGitHubUpdate);
+  if (settingsApplyBtn) settingsApplyBtn.addEventListener('click', () => showUpdatePrompt(1));
 
   if (btnCheckUpdate) {
     btnCheckUpdate.addEventListener('click', () => runUpdateCheck(false));

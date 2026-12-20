@@ -44,10 +44,6 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           Settings
         </button>
-        <button class="home-nav-btn" id="btnDownloadApp" style="margin-top:8px;">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
-          Download App
-        </button>
         <button class="home-nav-btn" id="btnCheckUpdate">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
           Check Updates
@@ -1144,7 +1140,25 @@
     </div>
   </div>
 
-  <!-- Layera Smooth Installer & Byte-Progress Flow -->
+  <!-- Update Confirmation Modal -->
+  <div id="updateConfirmModal" class="modal hidden">
+    <div class="modal-card" style="max-width:420px;">
+      <div class="modal-header">
+        <h3>Update Available</h3>
+        <button id="btnCloseUpdateConfirm" class="icon-btn">&times;</button>
+      </div>
+      <div class="modal-body" style="gap:10px;">
+        <p style="margin:0;font-size:14px;font-weight:600;color:#fff;">Do you want to update the app?</p>
+        <p id="updateConfirmInfo" class="hint-text" style="margin:0;">A new version of Layera is available on GitHub.</p>
+      </div>
+      <div class="modal-footer">
+        <button id="btnCancelUpdate" class="btn-secondary">Cancel</button>
+        <button id="btnConfirmUpdate" class="btn-export">Yes, Update</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layera Smooth Update & Unboxing Flow -->
   <div id="layeraInstaller" class="layera-installer hidden">
     <div class="inst-visual-stage">
       <div class="inst-stage-item active" id="instIconClosed">
@@ -1167,18 +1181,12 @@
         </div>
       </div>
     </div>
-    <div class="inst-title" id="instTitle">Select your platform to download Layera</div>
+    <div class="inst-title" id="instTitle">Unboxing update...</div>
     <div class="inst-bar-row">
       <div class="inst-track"><div class="inst-fill" id="instFill"></div></div>
       <span class="inst-pct" id="instPct">0%</span>
     </div>
-    <div class="inst-sub" id="instSub">Ready</div>
-    <div class="inst-os-row" id="instOsRow">
-      <button class="home-pill-cta blue" data-os="linux">Download Linux (.deb)</button>
-      <button class="home-pill-cta purple" data-os="windows">Download Windows</button>
-      <button class="home-pill-cta dark" data-os="macos">Download macOS</button>
-      <button class="btn-secondary" id="instCloseBtn">Back to Layera</button>
-    </div>
+    <div class="inst-sub" id="instSub">Preparing update</div>
   </div>
 
   <div id="contextMenu" class="context-menu hidden" role="menu"></div>
