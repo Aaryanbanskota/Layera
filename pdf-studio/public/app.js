@@ -382,12 +382,15 @@
 
   function renderHomeDashboard() {
     const isSettings = state.homeFilter === 'settings';
+    const isMcp = state.homeFilter === 'mcp';
     const tplSec = document.getElementById('homeTemplatesSection');
     const filesSec = document.getElementById('homeFilesSection');
     const settingsView = document.getElementById('homeSettingsView');
-    if (tplSec) tplSec.classList.toggle('hidden', isSettings);
-    if (filesSec) filesSec.classList.toggle('hidden', isSettings);
+    const mcpView = document.getElementById('homeMcpView');
+    if (tplSec) tplSec.classList.toggle('hidden', isSettings || isMcp);
+    if (filesSec) filesSec.classList.toggle('hidden', isSettings || isMcp);
     if (settingsView) settingsView.classList.toggle('hidden', !isSettings);
+    if (mcpView) mcpView.classList.toggle('hidden', !isMcp);
 
     const titles = {
       all: 'Recents',
@@ -396,9 +399,10 @@
       starred: 'Starred',
       trash: 'Trash',
       settings: 'Settings',
+      mcp: 'Local MCP Control Center',
     };
     els.homeSectionTitle.textContent = titles[state.homeFilter] || 'Recents';
-    if (isSettings) return;
+    if (isSettings || isMcp) return;
 
     const filesLabel = document.getElementById('homeFilesLabel');
     if (filesLabel) {
@@ -459,6 +463,12 @@
       const card = document.createElement('div');
       card.className = 'home-file-card';
       const isPinport = d._kind === 'pinport';
+      card.dataset.slug = d.slug;
+      card.dataset.title = d.title;
+      card.dataset.kind = d._kind;
+      if (d.url) card.dataset.url = d.url;
+      card.dataset.starred = d.starred ? 'true' : 'false';
+      card.dataset.trashed = d.trashed ? 'true' : 'false';
       let actionsHtml = '';
       if (!isPinport) {
         if (state.homeFilter === 'trash') {
@@ -2726,9 +2736,34 @@
     evtSource.addEventListener('doc-updated', async (ev) => {
       try {
         const data = JSON.parse(ev.data);
-        if (data.slug === state.currentSlug) {
+        await loadDocsList(state.currentSlug, false);
+        if (data.slug && data.slug === state.currentSlug) {
           await openDoc(state.currentSlug);
           showToast('Synced from disk / AI edit');
+        }
+      } catch {}
+    });
+    evtSource.addEventListener('mcp-agent', (ev) => {
+      try {
+        const data = JSON.parse(ev.data);
+        const banner = document.getElementById('agentActiveBanner');
+        const lock = document.getElementById('agentViewLock');
+        const actionEl = document.getElementById('agentBannerAction');
+        if (banner) banner.classList.toggle('hidden', !data.active);
+        if (lock) lock.classList.toggle('hidden', !data.active);
+        if (actionEl && data.summary) actionEl.textContent = data.summary;
+        loadMcpState();
+      } catch {}
+    });
+    evtSource.addEventListener('mcp-status', () => {
+      loadMcpState();
+    });
+    evtSource.addEventListener('mcp-open-doc', async (ev) => {
+      try {
+        const data = JSON.parse(ev.data);
+        if (data.slug) {
+          await loadDocsList(data.slug, false);
+          enterEditor(data.slug);
         }
       } catch {}
     });
@@ -3254,8 +3289,217 @@
     btnCheckUpdate.addEventListener('click', () => runUpdateCheck(false));
   }
 
+  // --- Custom Right-Click Context Menu for Home Dashboard & Editor Chrome ---
+  if (els.homeDashboard) {
+    els.homeDashboard.addEventListener('contextmenu', (e) => {
+      e.preventDefault();
+      const fileCard = e.target.closest('.home-file-card');
+      if (fileCard) {
+        const slug = fileCard.dataset.slug;
+        const title = fileCard.dataset.title || slug;
+        const isPinport = fileCard.dataset.kind === 'pinport';
+        const isTrashed = fileCard.dataset.trashed === 'true';
+        const isStarred = fileCard.dataset.starred === 'true';
+
+        if (isPinport) {
+          showContextMenu(e.clientX, e.clientY, [
+            { icon: 'edit', label: 'Open in Pinport', action: () => { window.location.href = fileCard.dataset.url; } },
+          ]);
+          return;
+        }
+        if (isTrashed) {
+          showContextMenu(e.clientX, e.clientY, [
+            { icon: 'dup', label: 'Restore File', action: async () => {
+              await api(`/api/docs/${encodeURIComponent(slug)}/restore`, { method: 'POST' });
+              await loadDocsList(null, false);
+              showToast(`Restored "${title}"`);
+            } },
+            'sep',
+            { icon: 'del', label: 'Delete Permanently', danger: true, action: async () => {
+              await api(`/api/docs/${encodeURIComponent(slug)}`, { method: 'DELETE' });
+              await loadDocsList(null, false);
+              showToast(`Permanently deleted "${title}"`);
+            } },
+          ]);
+          return;
+        }
+        showContextMenu(e.clientX, e.clientY, [
+          { icon: 'edit', label: 'Open in PDF Studio', action: () => { els.docSelect.value = slug; enterEditor(slug); } },
+          { icon: 'edit', label: 'Rename', action: async () => {
+            const nextTitle = window.prompt('Rename document:', title);
+            if (!nextTitle || !nextTitle.trim()) return;
+            await api(`/api/docs/${encodeURIComponent(slug)}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ meta: { title: nextTitle.trim() } }),
+            });
+            await loadDocsList(null, false);
+            showToast(`Renamed to "${nextTitle.trim()}"`);
+          } },
+          { icon: 'dup', label: 'Duplicate', action: async () => {
+            const orig = await api(`/api/docs/${encodeURIComponent(slug)}`);
+            await api('/api/docs', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ title: `${title} (Copy)`, html: orig.html, css: orig.css, meta: { mode: 'pdf-studio' } }),
+            });
+            await loadDocsList(null, false);
+            showToast(`Duplicated "${title}"`);
+          } },
+          { icon: 'front', label: isStarred ? 'Remove Star' : 'Add to Starred', action: async () => {
+            await api(`/api/docs/${encodeURIComponent(slug)}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ meta: { starred: !isStarred } }),
+            });
+            await loadDocsList(null, false);
+          } },
+          'sep',
+          { icon: 'del', label: 'Move to Trash', danger: true, action: async () => {
+            animateFlyToTrash(fileCard);
+            await api(`/api/docs/${encodeURIComponent(slug)}/trash`, { method: 'POST' });
+            setTimeout(() => loadDocsList(null, false), 340);
+            showToast(`Moved "${title}" to Trash`);
+          } },
+        ]);
+        return;
+      }
+
+      const tplCard = e.target.closest('.home-tpl-card');
+      if (tplCard) {
+        showContextMenu(e.clientX, e.clientY, [
+          { icon: 'dup', label: 'Create from Template', action: () => tplCard.click() },
+        ]);
+        return;
+      }
+
+      showContextMenu(e.clientX, e.clientY, [
+        { icon: 'edit', label: 'New PDF Studio Document', action: () => els.homeNewPdfBtn?.click() },
+        { icon: 'dup', label: 'Open Pinport', action: () => { window.location.href = '/pinport/#/dashboard/recent'; } },
+        { icon: 'paste', label: 'Import PDF', action: () => els.homeImportPdfBtn?.click() },
+        'sep',
+        { icon: 'front', label: 'Settings', action: () => {
+          document.querySelectorAll('.home-nav-btn[data-hfilter]').forEach((b) => b.classList.toggle('active', b.dataset.hfilter === 'settings'));
+          state.homeFilter = 'settings';
+          renderHomeDashboard();
+        } },
+        { icon: 'front', label: 'Local MCP Control Center', action: () => {
+          state.homeFilter = 'mcp';
+          renderHomeDashboard();
+          loadMcpState();
+        } },
+      ]);
+    });
+  }
+
+  if (els.studioShell) {
+    els.studioShell.addEventListener('contextmenu', (e) => {
+      if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+      e.preventDefault();
+    });
+  }
+
+  // --- Local Layera MCP Control Center ---
+  const btnOpenMcpPage = document.getElementById('btnOpenMcpPage');
+  const btnMcpBackSettings = document.getElementById('btnMcpBackSettings');
+  const mcpEnableToggle = document.getElementById('mcpEnableToggle');
+  const mcpPowerSelect = document.getElementById('mcpPowerSelect');
+  const mcpDurationSelect = document.getElementById('mcpDurationSelect');
+  const mcpStatusBadge = document.getElementById('mcpStatusBadge');
+  const settingsMcpBadge = document.getElementById('settingsMcpBadge');
+  const mcpExpiresText = document.getElementById('mcpExpiresText');
+  const mcpConfigCode = document.getElementById('mcpConfigCode');
+  const mcpActivityLog = document.getElementById('mcpActivityLog');
+  const btnCopyMcpConfig = document.getElementById('btnCopyMcpConfig');
+  const btnMcpDisconnect = document.getElementById('btnMcpDisconnect');
+  const btnBannerDisconnectAgent = document.getElementById('btnBannerDisconnectAgent');
+
+  async function loadMcpState() {
+    try {
+      const m = await api('/api/layera/mcp');
+      if (mcpEnableToggle) mcpEnableToggle.checked = Boolean(m.active);
+      if (mcpPowerSelect && m.powerLevel) mcpPowerSelect.value = m.powerLevel;
+      if (mcpStatusBadge) mcpStatusBadge.textContent = m.active ? `Active (${m.powerLevel})` : 'Disconnected';
+      if (settingsMcpBadge) settingsMcpBadge.textContent = m.active ? 'Active' : 'Offline';
+      if (btnMcpDisconnect) btnMcpDisconnect.classList.toggle('hidden', !m.active);
+      if (mcpExpiresText) {
+        mcpExpiresText.textContent = m.expiresAt
+          ? `Expires at ${new Date(m.expiresAt).toLocaleTimeString()}`
+          : 'No expiration set (Unlimited)';
+      }
+      if (mcpConfigCode) {
+        mcpConfigCode.textContent = JSON.stringify({
+          mcpServers: {
+            layera: {
+              command: 'node',
+              args: [m.stdioPath || 'pdf-studio/mcp-server.js'],
+              env: { LAYERA_MCP_URL: m.endpoint || 'http://127.0.0.1:4180/mcp' },
+            },
+          },
+        }, null, 2);
+      }
+      if (mcpActivityLog) {
+        if (!m.logs || !m.logs.length) {
+          mcpActivityLog.textContent = 'No agent activity yet.';
+        } else {
+          mcpActivityLog.innerHTML = m.logs.map((l) => `
+            <div class="mcp-log-item">
+              <span><span class="mcp-log-tool">${l.tool}</span> — ${l.summary}</span>
+              <span>${new Date(l.ts).toLocaleTimeString()}</span>
+            </div>
+          `).join('');
+        }
+      }
+    } catch {}
+  }
+
+  async function saveMcpSettings() {
+    const enabled = Boolean(mcpEnableToggle?.checked);
+    const powerLevel = mcpPowerSelect?.value || 'pdf-edit';
+    const durationMinutes = Number(mcpDurationSelect?.value ?? 60);
+    await api('/api/layera/mcp/config', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ enabled, powerLevel, durationMinutes }),
+    });
+    await loadMcpState();
+    showToast(enabled ? `Local MCP enabled (${powerLevel})` : 'Local MCP disconnected');
+  }
+
+  async function disconnectMcp() {
+    await api('/api/layera/mcp/disconnect', { method: 'POST' });
+    await loadMcpState();
+    showToast('MCP Agent disconnected');
+  }
+
+  if (btnOpenMcpPage) {
+    btnOpenMcpPage.addEventListener('click', () => {
+      state.homeFilter = 'mcp';
+      renderHomeDashboard();
+      loadMcpState();
+    });
+  }
+  if (btnMcpBackSettings) {
+    btnMcpBackSettings.addEventListener('click', () => {
+      state.homeFilter = 'settings';
+      renderHomeDashboard();
+    });
+  }
+  if (mcpEnableToggle) mcpEnableToggle.addEventListener('change', saveMcpSettings);
+  if (mcpPowerSelect) mcpPowerSelect.addEventListener('change', saveMcpSettings);
+  if (mcpDurationSelect) mcpDurationSelect.addEventListener('change', saveMcpSettings);
+  if (btnMcpDisconnect) btnMcpDisconnect.addEventListener('click', disconnectMcp);
+  if (btnBannerDisconnectAgent) btnBannerDisconnectAgent.addEventListener('click', disconnectMcp);
+  if (btnCopyMcpConfig && mcpConfigCode) {
+    btnCopyMcpConfig.addEventListener('click', async () => {
+      await navigator.clipboard.writeText(mcpConfigCode.textContent);
+      showToast('MCP config copied to clipboard');
+    });
+  }
+
   loadDocsList();
   loadWorkspacePdfs();
+  loadMcpState();
   connectSSE();
   if (localStorage.getItem('layera_auto_update') !== 'false') {
     runUpdateCheck(true);
