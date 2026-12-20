@@ -1,0 +1,9 @@
+[package]
+name = "layera"
+version = "1.0.0"
+edition = "2021"
+description = "Layera — Lightning-fast Rust desktop launcher for PDF Studio & Pinport"
+
+[[bin]]
+name = "layera"
+path = "src/main.rs"

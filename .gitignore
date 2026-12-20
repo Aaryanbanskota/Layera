@@ -1,0 +1,17 @@
+# Dependencies & Virtual Environments
+pdf-studio/node_modules/
+pdf-studio/.venv/
+pdf-studio/.uploads/
+pdf-studio/exports/
+pdf-studio/documents/
+pdf-studio/penpot-stack/data/
+
+# Rust & Debian Packaging Artifacts
+layera-desktop/target/
+layera-desktop/pkg/
+layera-desktop/dist/
+layera-desktop/src-tauri/target/
+
+# OS & Editor Files
+.DS_Store
+*.log

@@ -1,0 +1,1136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Layera — PDF Studio &amp; Pinport Design Suite</title>
+  <link rel="stylesheet" href="/app.css" />
+</head>
+<body>
+  <!-- Figma-Style Home Dashboard (Shown first on load) -->
+  <div class="home-shell" id="homeDashboard">
+    <aside class="home-sidebar">
+      <div class="home-brand">
+        <div class="home-logo-wrap"><img src="/logo-og.png" alt="Logo" class="home-logo" /></div>
+        <div class="home-brand-text">
+          <strong>Layera</strong>
+          <span>PDF Studio &amp; Pinport</span>
+        </div>
+      </div>
+
+      <div class="home-nav">
+        <button class="home-nav-btn active" data-hfilter="all">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>
+          Recent
+        </button>
+        <button class="home-nav-btn" data-hfilter="pdf-studio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          PDF Studio
+        </button>
+        <button class="home-nav-btn" data-hfilter="penpot">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 11L4 7.5 12 4l8 3.5L12 11z"/><path d="M4 7.5l-2 3.5 8 3.5 2-3.5"/><path d="M20 7.5l2 3.5-8 3.5-2-3.5"/><path d="M4 12.5V18l8 4 8-4v-5.5"/><line x1="12" y1="14.5" x2="12" y2="22"/></svg>
+          Pinport
+        </button>
+        <button class="home-nav-btn" data-hfilter="starred">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          Starred
+        </button>
+        <button class="home-nav-btn" data-hfilter="trash">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+          Trash
+        </button>
+        <button class="home-nav-btn" id="btnDownloadApp" style="margin-top:8px;">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          Download App
+        </button>
+        <button class="home-nav-btn" id="btnCheckUpdate">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+          Check Updates
+        </button>
+      </div>
+
+      <div class="home-ws-section">
+        <div class="home-ws-title">Workspace PDFs</div>
+        <div id="homeWorkspacePdfs" class="home-ws-list"></div>
+      </div>
+    </aside>
+
+    <main class="home-main">
+      <header class="home-topbar">
+        <h1 id="homeSectionTitle">Recents</h1>
+        <div class="home-create-bar">
+          <button id="homeNewPdfBtn" class="home-pill-cta blue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            Open PDF Studio
+          </button>
+          <a href="/pinport/#/dashboard/recent" class="home-pill-cta purple" style="text-decoration:none;">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"/></svg>
+            Open Pinport
+          </a>
+          <button id="homeImportPdfBtn" class="home-pill-cta dark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Import PDF
+          </button>
+        </div>
+      </header>
+
+      <section class="home-section">
+        <div class="home-sec-head">
+          <span class="home-section-label">Start from Template</span>
+          <button id="tplNextBtn" class="home-arrow-btn" title="Next templates">→</button>
+        </div>
+        <div class="home-templates-row three-col" id="homeTemplatesRow">
+          <button class="home-tpl-card" data-htpl="proposal" data-hmode="pdf-studio">
+            <div class="tpl-preview tpl-blue"><span>PROPOSAL</span></div>
+            <strong>Executive Proposal</strong>
+            <span>PDF Studio · A4</span>
+          </button>
+          <button class="home-tpl-card" data-htpl="report" data-hmode="pdf-studio">
+            <div class="tpl-preview tpl-teal"><span>REPORT</span></div>
+            <strong>Technical Report</strong>
+            <span>PDF Studio · A4</span>
+          </button>
+          <button class="home-tpl-card" data-htpl="resume" data-hmode="pdf-studio">
+            <div class="tpl-preview tpl-slate"><span>RESUME</span></div>
+            <strong>Modern Resume</strong>
+            <span>PDF Studio · A4</span>
+          </button>
+          <button class="home-tpl-card hidden" data-htpl="penpot" data-hmode="penpot">
+            <div class="tpl-preview tpl-purple"><span>PINPORT</span></div>
+            <strong>Pinport Vector Board</strong>
+            <span>Pinport · Artboard</span>
+          </button>
+          <button class="home-tpl-card hidden" data-htpl="blank" data-hmode="pdf-studio">
+            <div class="tpl-preview tpl-dark"><span>BLANK</span></div>
+            <strong>Blank Document</strong>
+            <span>PDF Studio · A4</span>
+          </button>
+        </div>
+        <div class="carousel-dots" id="tplDots">
+          <span class="c-dot active"></span><span class="c-dot"></span>
+        </div>
+      </section>
+
+      <section class="home-section">
+        <div class="home-sec-head">
+          <span class="home-section-label">Recent Files</span>
+          <button id="filesNextBtn" class="home-arrow-btn" title="Next files">→</button>
+        </div>
+        <div id="homeFilesGrid" class="home-files-grid three-col"></div>
+        <div class="carousel-dots" id="filesDots"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Main Studio Editor Shell -->
+  <div class="studio-shell hidden" id="studioShell" data-nav="file">
+    <!-- Far-Left VS Code / Figma Quick Rail -->
+    <nav class="quick-rail" aria-label="Primary Navigation">
+      <button class="rail-logo" id="btnLogoMenu" title="Main Menu &amp; Back to Files">
+        <img src="/logo-og.png" alt="Logo" />
+      </button>
+      <div class="pill-menu hidden" id="logoMenu" style="top:12px;left:88px;bottom:auto;">
+        <button class="menu-item" id="menuBackToHome">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          <span>Back to files</span>
+        </button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" data-lmenu="new">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          <span>New Project</span>
+        </button>
+        <button class="menu-item" data-lmenu="import">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          <span>Import PDF</span>
+        </button>
+        <button class="menu-item" data-lmenu="export">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+          <span>Export PDF</span>
+        </button>
+        <div class="menu-sep"></div>
+        <button class="menu-item" data-lmenu="collapse">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          <span>Toggle Sidebars</span><kbd>Ctrl+\</kbd>
+        </button>
+        <button class="menu-item" data-lmenu="prefs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Preferences</span>
+        </button>
+      </div>
+
+      <button class="rail-btn active" data-nav="file" title="Files, Pages &amp; Layers">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <line x1="8" y1="13" x2="16" y2="13"/>
+          <line x1="8" y1="17" x2="13" y2="17"/>
+        </svg>
+        <span>File</span>
+      </button>
+
+      <button class="rail-btn" data-nav="code" title="HTML &amp; CSS Code Editor">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <polyline points="10 13 8 15 10 17"/>
+          <polyline points="14 13 16 15 14 17"/>
+        </svg>
+        <span>Code</span>
+      </button>
+
+      <button class="rail-btn" data-nav="split" title="Split View: Code + Live Preview">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="4" width="18" height="16" rx="2"/>
+          <line x1="12" y1="4" x2="12" y2="20"/>
+        </svg>
+        <span>Split</span>
+      </button>
+
+      <button class="rail-btn" data-nav="size" title="Page Size &amp; Layout">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+          <polyline points="14 2 14 8 20 8"/>
+          <polyline points="14 12 17 12 17 15"/>
+          <polyline points="10 18 7 18 7 15"/>
+          <line x1="17" y1="12" x2="7" y2="18"/>
+        </svg>
+        <span>Size</span>
+      </button>
+
+      <button class="rail-btn" data-nav="assets" title="Assets &amp; Workspace PDFs">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 11L4 7.5 12 4l8 3.5L12 11z"/>
+          <path d="M4 7.5l-2 3.5 8 3.5 2-3.5"/>
+          <path d="M20 7.5l2 3.5-8 3.5-2-3.5"/>
+          <path d="M4 12.5V18l8 4 8-4v-5.5"/>
+          <line x1="12" y1="14.5" x2="12" y2="22"/>
+        </svg>
+        <span>Assets</span>
+      </button>
+
+      <div class="rail-spacer"></div>
+
+      <button class="rail-action-btn" id="btnPreferences" title="Preferences">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="3"/>
+          <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+        </svg>
+        <span>Prefs</span>
+      </button>
+
+      <span id="saveDot" class="save-dot" title="Saved"></span>
+    </nav>
+
+    <!-- Secondary Left Drawer -->
+    <aside class="left-drawer" id="leftDrawer">
+      <div class="drawer-header">
+        <div class="doc-picker-wrap">
+          <select id="docSelect" class="doc-select" title="Switch document"></select>
+        </div>
+        <div class="drawer-header-actions">
+          <button id="btnNewDoc" class="icon-btn" title="New Document">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+          </button>
+          <button id="btnImportPdf" class="icon-btn" title="Import PDF">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+              <polyline points="7 10 12 15 17 10"/>
+              <line x1="12" y1="15" x2="12" y2="3"/>
+            </svg>
+          </button>
+          <button id="btnCollapseSidebars" class="icon-btn" title="Collapse Sidebars (Ctrl+\)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- TAB: FILE (Pages & Layers) -->
+      <div class="drawer-view" id="viewFile">
+        <div class="drawer-section">
+          <div class="section-header">
+            <span>Pages <span id="pageCountBadge" class="badge-muted">0</span></span>
+            <div class="section-actions">
+              <button id="btnTogglePageSearch" class="icon-btn sm" title="Search pages by name or number">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="11" cy="11" r="7"/>
+                  <line x1="21" y1="21" x2="16.65" y2="16.65"/>
+                </svg>
+              </button>
+              <button id="btnAddPage" class="icon-btn sm" title="Add new page">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              </button>
+            </div>
+          </div>
+          <div id="pageSearchWrap" class="search-wrap collapsed">
+            <input type="text" id="pageSearchInput" class="search-input" placeholder="Search page # or name..." />
+          </div>
+          <!-- Shows 4 pages max, scrollable -->
+          <div id="pagesList" class="pages-list"></div>
+        </div>
+
+        <div class="drawer-section flex-grow">
+          <div class="section-header">
+            <span>Layers</span>
+            <span id="layerCountBadge" class="badge-muted">0</span>
+          </div>
+          <div id="layersList" class="layers-list"></div>
+        </div>
+      </div>
+
+      <!-- TAB: SIZE -->
+      <div class="drawer-view hidden" id="viewSize">
+        <div class="drawer-section">
+          <div class="section-header"><span>Page Presets</span></div>
+          <div class="size-presets" id="sizePresets">
+            <button class="preset-btn" data-size="A4" data-w="210" data-h="297">A4 <span>210×297 mm</span></button>
+            <button class="preset-btn" data-size="Letter" data-w="215.9" data-h="279.4">Letter <span>215.9×279.4 mm</span></button>
+            <button class="preset-btn" data-size="Legal" data-w="215.9" data-h="355.6">Legal <span>215.9×355.6 mm</span></button>
+            <button class="preset-btn" data-size="A3" data-w="297" data-h="420">A3 <span>297×420 mm</span></button>
+            <button class="preset-btn" data-size="A5" data-w="148" data-h="210">A5 <span>148×210 mm</span></button>
+          </div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="section-header"><span>Custom Dimensions</span></div>
+          <div class="prop-row">
+            <label>Width (mm)</label>
+            <div class="mini-stepper">
+              <button id="btnPageWDec" class="step-btn">−</button>
+              <input type="number" id="pageWidthMm" class="dark-input num" step="5" min="50" max="600" />
+              <button id="btnPageWInc" class="step-btn">+</button>
+            </div>
+          </div>
+          <div class="prop-row">
+            <label>Height (mm)</label>
+            <div class="mini-stepper">
+              <button id="btnPageHDec" class="step-btn">−</button>
+              <input type="number" id="pageHeightMm" class="dark-input num" step="5" min="50" max="800" />
+              <button id="btnPageHInc" class="step-btn">+</button>
+            </div>
+          </div>
+          <div class="prop-row">
+            <label>Margin (mm)</label>
+            <div class="mini-stepper">
+              <button id="btnMarginDec" class="step-btn">−</button>
+              <input type="number" id="themeMargin" class="dark-input num" step="1" min="0" max="50" />
+              <button id="btnMarginInc" class="step-btn">+</button>
+            </div>
+          </div>
+          <div class="prop-row">
+            <label>Base Font (pt)</label>
+            <div class="mini-stepper">
+              <button id="btnBaseFontDec" class="step-btn">−</button>
+              <input type="number" id="themeBaseSize" class="dark-input num" step="0.5" min="7" max="24" />
+              <button id="btnBaseFontInc" class="step-btn">+</button>
+            </div>
+          </div>
+          <div class="prop-row">
+            <label>Orientation</label>
+            <button id="btnSwapOrientation" class="btn-secondary sm">Rotate 90°</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB: ASSETS -->
+      <div class="drawer-view hidden" id="viewAssets">
+        <div class="drawer-section">
+          <div class="section-header">
+            <span>Assets Folder</span>
+            <button id="btnUploadAsset" class="icon-btn sm" title="Upload image to assets">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            </button>
+          </div>
+          <p class="hint-text">Drag &amp; drop any asset onto a page, or click to insert.</p>
+          <input type="file" id="imageUploadInput" accept="image/*" hidden />
+          <div id="assetsGrid" class="assets-grid"></div>
+        </div>
+
+        <div class="drawer-section">
+          <div class="section-header"><span>Workspace PDFs</span></div>
+          <div id="workspacePdfList" class="workspace-pdf-list"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Center Stage: Canvas OR Full Code Editor -->
+    <main class="center-stage">
+      <!-- Floating Pill when Sidebars are Collapsed (Figma-style) -->
+      <div class="collapsed-pill hidden" id="collapsedPill">
+        <div class="c-logo-wrap"><img src="/logo-og.png" alt="Logo" /></div>
+        <span id="collapsedDocTitle">Untitled</span>
+        <span class="mode-badge" id="collapsedModeBadge">PDF Studio</span>
+        <button id="btnExpandSidebars" class="icon-btn sm" title="Expand Sidebars (Ctrl+\)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="9" y1="3" x2="9" y2="21"/></svg>
+        </button>
+      </div>
+
+      <!-- OpenPDF Studio Utility Bar -->
+      <div class="canvas-topbar" id="canvasTopbar">
+        <div class="topbar-group">
+          <button id="btnFirstPage" class="icon-btn sm" title="First Page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="11 17 6 12 11 7"/><line x1="18" y1="7" x2="18" y2="17"/></svg>
+          </button>
+          <button id="btnPrevPage" class="icon-btn sm" title="Previous Page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg>
+          </button>
+          <div class="page-jump-wrap">
+            <input type="number" id="pageJumpInput" class="dark-input page-jump" min="1" value="1" />
+            <span id="pageTotalLabel" class="muted-label">/ 1</span>
+          </div>
+          <button id="btnNextPage" class="icon-btn sm" title="Next Page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+          </button>
+          <button id="btnLastPage" class="icon-btn sm" title="Last Page">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="13 17 18 12 13 7"/><line x1="6" y1="7" x2="6" y2="17"/></svg>
+          </button>
+        </div>
+
+        <div class="topbar-sep"></div>
+
+        <div class="topbar-group">
+          <button id="btnRotateLeft" class="icon-btn sm" title="Rotate Left 90°">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+          </button>
+          <button id="btnRotateRight" class="icon-btn sm" title="Rotate Right 90°">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+          </button>
+          <button id="btnFitWidth" class="btn-ghost sm" title="Fit Page to Width">Fit</button>
+        </div>
+
+        <div class="topbar-sep"></div>
+
+        <div class="topbar-group">
+          <button id="btnFindText" class="btn-ghost sm" title="Find &amp; Replace (Ctrl+F)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <span>Find</span>
+          </button>
+          <button id="btnWatermark" class="btn-ghost sm" title="Add Document Watermark">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg>
+            <span>Watermark</span>
+          </button>
+          <button id="btnSignature" class="btn-ghost sm" title="Draw &amp; Insert Signature">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 17c3.33-3.33 5-6 5-8 0-1.5-.8-2-1.5-2S5 7.5 5 9c0 3 4 6 7 6 2 0 3-1 4-2l2 2c1 1 2 1 3 0"/></svg>
+            <span>Sign</span>
+          </button>
+          <button id="btnPrintDoc" class="btn-ghost sm" title="Print Document (Ctrl+P)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+            <span>Print</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Canvas View -->
+      <div class="canvas-stage" id="canvasStage">
+        <div class="canvas-scroll" id="canvasScroll">
+          <div class="canvas-scale-wrapper" id="canvasScaleWrapper">
+            <iframe id="canvasFrame" title="PDF Canvas" sandbox="allow-same-origin allow-scripts allow-modals"></iframe>
+          </div>
+        </div>
+
+        <!-- Bottom Floating Figma-Style Pill Toolbar (Zero Emojis, All SVG) -->
+        <div class="bottom-pill" id="bottomPill" role="toolbar" aria-label="Canvas Tools">
+          <!-- Pointer Group: Move / Hand / Scale -->
+          <div class="pill-group" data-group="pointer">
+            <button class="pill-btn active" id="btnActivePointer" data-tool="move" title="Move (V)">
+              <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3l14 9-6.5 1.8L10 20z"/></svg>
+            </button>
+            <button class="pill-caret" data-menu="menuPointer" title="Pointer tools">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="pill-menu hidden" id="menuPointer">
+              <button class="menu-item active" data-tool="move">
+                <svg viewBox="0 0 24 24" fill="currentColor"><path d="M5 3l14 9-6.5 1.8L10 20z"/></svg>
+                Move <kbd>V</kbd>
+              </button>
+              <button class="menu-item" data-tool="hand">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 11V6a2 2 0 0 0-4 0v4M14 10V4a2 2 0 0 0-4 0v6M10 10V5a2 2 0 0 0-4 0v9l-1.5-1.5a2 2 0 0 0-2.8 2.8L7 20.6A4 4 0 0 0 9.8 22H16a4 4 0 0 0 4-4v-7a2 2 0 0 0-2-2z"/></svg>
+                Hand Tool <kbd>H</kbd>
+              </button>
+              <button class="menu-item" data-tool="scale">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                Scale <kbd>K</kbd>
+              </button>
+              <button class="menu-item" data-tool="ruler">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21.3 8.7L8.7 21.3a2 2 0 0 1-2.8 0l-3.2-3.2a2 2 0 0 1 0-2.8L15.3 2.7a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8z"/><line x1="14" y1="7" x2="16" y2="9"/><line x1="11" y1="10" x2="13" y2="12"/><line x1="8" y1="13" x2="10" y2="15"/></svg>
+                Measure / Ruler <kbd>M</kbd>
+              </button>
+            </div>
+          </div>
+
+          <!-- Frame / Page Group -->
+          <div class="pill-group" data-group="page">
+            <button class="pill-btn" data-insert="page" title="Add New Page">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="4" y1="9" x2="20" y2="9"/><line x1="4" y1="15" x2="20" y2="15"/><line x1="10" y1="3" x2="8" y2="21"/><line x1="16" y1="3" x2="14" y2="21"/></svg>
+            </button>
+            <button class="pill-caret" data-menu="menuPage" title="Page actions">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="pill-menu hidden" id="menuPage">
+              <button class="menu-item" data-page-act="add">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                New Page
+              </button>
+              <button class="menu-item" data-page-act="dup">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+                Duplicate Page
+              </button>
+              <button class="menu-item" data-page-act="rot">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><polyline points="21 3 21 8 16 8"/></svg>
+                Rotate Page 90°
+              </button>
+              <button class="menu-item danger" data-page-act="del">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/></svg>
+                Delete Page
+              </button>
+            </div>
+          </div>
+
+          <!-- Shape Tools Group -->
+          <div class="pill-group" data-group="shape">
+            <button class="pill-btn" id="btnActiveShape" data-insert="rect" title="Rectangle">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="16" height="16" rx="1.5"/></svg>
+            </button>
+            <button class="pill-caret" data-menu="menuShapes" title="Shape tools">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="pill-menu hidden" id="menuShapes">
+              <button class="menu-item active" data-shape="rect">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="4" y="4" width="16" height="16" rx="1.5"/></svg>
+                Rectangle <kbd>R</kbd>
+              </button>
+              <button class="menu-item" data-shape="line">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="4" y1="20" x2="20" y2="4"/></svg>
+                Line <kbd>L</kbd>
+              </button>
+              <button class="menu-item" data-shape="arrow">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="5" y1="19" x2="19" y2="5"/><polyline points="9 5 19 5 19 15"/></svg>
+                Arrow <kbd>⇧L</kbd>
+              </button>
+              <button class="menu-item" data-shape="ellipse">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="8"/></svg>
+                Ellipse <kbd>O</kbd>
+              </button>
+              <button class="menu-item" data-shape="polygon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12 3 20 8 20 16 12 21 4 16 4 8"/></svg>
+                Polygon
+              </button>
+              <button class="menu-item" data-shape="star">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                Star
+              </button>
+              <div class="menu-sep"></div>
+              <button class="menu-item" data-shape="image">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                Image / Video…
+              </button>
+            </div>
+          </div>
+
+          <!-- Pen & Pencil Tools Group -->
+          <div class="pill-group" data-group="draw">
+            <button class="pill-btn" id="btnActiveDraw" data-tool="pencil" title="Pencil Freehand (⇧P)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+            </button>
+            <button class="pill-caret" data-menu="menuDraw" title="Vector &amp; Freehand">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="pill-menu hidden" id="menuDraw">
+              <button class="menu-item" data-tool="pen">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 19l7-7 3 3-7 7-3-3z"/><path d="M18 13l-1.5-7.5L2 2l3.5 14.5L13 18l5-5z"/></svg>
+                Pen (Vector Path) <kbd>P</kbd>
+              </button>
+              <button class="menu-item active" data-tool="pencil">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z"/></svg>
+                Pencil (Freehand) <kbd>⇧P</kbd>
+              </button>
+            </div>
+          </div>
+
+          <!-- Text Tools Group -->
+          <div class="pill-group" data-group="text">
+            <button class="pill-btn" id="btnActiveText" data-insert="text" title="Text (T)">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 7V4h16v3"/><path d="M12 4v16"/><path d="M9 20h6"/></svg>
+            </button>
+            <button class="pill-caret" data-menu="menuText" title="Text tools">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="pill-menu hidden" id="menuText">
+              <button class="menu-item active" data-text-type="text">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M4 7V4h16v3"/><path d="M12 4v16"/><path d="M9 20h6"/></svg>
+                Text <kbd>T</kbd>
+              </button>
+              <button class="menu-item" data-text-type="textpath">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M3 16c4-6 14-6 18 0"/><path d="M9 9h6"/></svg>
+                Text on Path
+              </button>
+            </div>
+          </div>
+
+          <!-- OpenPDF Markup, Stamps & Blocks Group -->
+          <div class="pill-group" data-group="blocks">
+            <button class="pill-btn" data-insert="callout" title="Callout &amp; PDF Markups">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="3" width="8" height="8" rx="1"/><rect x="3" y="13" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/></svg>
+            </button>
+            <button class="pill-caret" data-menu="menuBlocks" title="PDF Markup, Stamps &amp; Blocks">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+            </button>
+            <div class="pill-menu hidden" id="menuBlocks">
+              <button class="menu-item" data-insert="callout">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                Callout Note
+              </button>
+              <button class="menu-item" data-insert="ul">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><line x1="9" y1="6" x2="20" y2="6"/><line x1="9" y1="12" x2="20" y2="12"/><line x1="9" y1="18" x2="20" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
+                Bullet List
+              </button>
+              <button class="menu-item" data-insert="table">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="18" height="18" rx="2"/><line x1="3" y1="9" x2="21" y2="9"/><line x1="3" y1="15" x2="21" y2="15"/><line x1="12" y1="3" x2="12" y2="21"/></svg>
+                Data Table
+              </button>
+              <button class="menu-item" data-insert="highlight">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="8" width="18" height="8" rx="1"/></svg>
+                Text Highlight Box
+              </button>
+              <button class="menu-item" data-insert="redact">
+                <svg viewBox="0 0 24 24" fill="currentColor"><rect x="3" y="8" width="18" height="8" rx="1"/></svg>
+                Redaction Box
+              </button>
+              <div class="menu-sep"></div>
+              <button class="menu-item" data-stamp="APPROVED">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+                Stamp: APPROVED
+              </button>
+              <button class="menu-item" data-stamp="DRAFT">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+                Stamp: DRAFT
+              </button>
+              <button class="menu-item" data-stamp="CONFIDENTIAL">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Stamp: CONFIDENTIAL
+              </button>
+            </div>
+          </div>
+
+          <div class="pill-divider"></div>
+          <button class="pill-btn" id="btnUndo" title="Undo (Ctrl+Z)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="9 14 4 9 9 4"/><path d="M20 20v-7a4 4 0 0 0-4-4H4"/></svg>
+          </button>
+          <button class="pill-btn" id="btnRedo" title="Redo (Ctrl+Y)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="15 14 20 9 15 4"/><path d="M4 20v-7a4 4 0 0 1 4-4h12"/></svg>
+          </button>
+          <button class="pill-btn" id="btnPillCode" title="Code Editor">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Full VS Code-Style Code Editor View -->
+      <div class="code-stage hidden" id="codeStage">
+        <div class="code-topbar">
+          <div class="code-tabs">
+            <button class="code-tab active" data-tab="html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#e34c26" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              index.html
+            </button>
+            <button class="code-tab" data-tab="css">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+              styles.css
+            </button>
+          </div>
+          <span class="code-status" id="codeSyncHint">Live synced with disk &amp; canvas</span>
+          <button id="btnToggleSplitPreview" class="btn-secondary sm" title="Toggle side-by-side preview">Split Preview</button>
+          <button id="btnBackToCanvas" class="btn-secondary sm">Back to Canvas</button>
+        </div>
+        <div class="vscode-body">
+          <div class="vscode-explorer">
+            <div class="vscode-exp-title">EXPLORER</div>
+            <button class="vscode-file active" data-tab="html">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#e34c26" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+              index.html
+            </button>
+            <button class="vscode-file" data-tab="css">
+              <svg viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/></svg>
+              styles.css
+            </button>
+          </div>
+          <div class="vscode-editor-wrap">
+            <pre id="codeLineNumbers" class="vscode-gutter" aria-hidden="true">1</pre>
+            <textarea id="codeHtml" class="code-editor" spellcheck="false"></textarea>
+            <textarea id="codeCss" class="code-editor hidden" spellcheck="false"></textarea>
+          </div>
+        </div>
+        <div class="vscode-statusbar">
+          <span id="vscodeLang">HTML</span>
+          <span>UTF-8</span>
+          <span>Spaces: 2</span>
+          <span style="margin-left:auto;">PDF Studio Code</span>
+        </div>
+      </div>
+    </main>
+
+    <!-- Right-Hand Figma-Style Design Inspector -->
+    <aside class="right-inspector">
+      <div class="inspector-topbar">
+        <div class="avatar-pill" title="Workspace Sync Active">P</div>
+        <div class="inspector-top-actions">
+          <div class="zoom-pill">
+            <button id="btnZoomOut" class="zoom-btn" title="Zoom Out">−</button>
+            <span id="zoomLabel">85%</span>
+            <button id="btnZoomIn" class="zoom-btn" title="Zoom In">+</button>
+          </div>
+          <button id="btnExportPdf" class="btn-export">Export PDF</button>
+        </div>
+      </div>
+
+      <div class="inspector-tabs">
+        <button class="insp-tab active" data-itab="design">Design</button>
+        <button class="insp-tab" data-itab="document">Document</button>
+      </div>
+
+      <!-- Design Tab -->
+      <div class="inspector-scroll" id="designTab">
+        <div id="inspectorEmpty" class="inspector-empty">
+          Select any layer from the canvas or Layers panel to edit its position, size, typography, fill, stroke, or effects.
+        </div>
+
+        <div id="inspectorBody" class="hidden">
+          <div class="layer-title-bar">
+            <span id="selectedTag">Layer</span>
+            <div class="layer-quick-btns">
+              <button id="btnGroupSel" class="icon-btn sm" title="Group / Ungroup (Ctrl+G)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="8" height="8" rx="1"/><rect x="13" y="13" width="8" height="8" rx="1"/><path d="M13 7h4v4M7 13v4h4"/></svg>
+              </button>
+              <button id="btnBringFront" class="icon-btn sm" title="Bring Forward">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
+              </button>
+              <button id="btnSendBack" class="icon-btn sm" title="Send Backward">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+              </button>
+              <button id="btnDuplicate" class="icon-btn sm" title="Duplicate">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+              </button>
+              <button id="btnDeleteEl" class="icon-btn sm danger" title="Delete">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- Position & Alignment -->
+          <div class="insp-section">
+            <div class="insp-title">Position</div>
+            <div class="align-bar">
+              <button class="align-pos-btn" data-align-pos="left" title="Align Left">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="4" y2="20"/><rect x="8" y="7" width="10" height="4" rx="1"/><rect x="8" y="13" width="6" height="4" rx="1"/></svg>
+              </button>
+              <button class="align-pos-btn" data-align-pos="center-h" title="Align Center Horizontal">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="4" x2="12" y2="20"/><rect x="6" y="7" width="12" height="4" rx="1"/><rect x="8" y="13" width="8" height="4" rx="1"/></svg>
+              </button>
+              <button class="align-pos-btn" data-align-pos="right" title="Align Right">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="20" y1="4" x2="20" y2="20"/><rect x="6" y="7" width="10" height="4" rx="1"/><rect x="10" y="13" width="6" height="4" rx="1"/></svg>
+              </button>
+              <button class="align-pos-btn" data-align-pos="top" title="Align Top">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="4" x2="20" y2="4"/><rect x="7" y="8" width="4" height="10" rx="1"/><rect x="13" y="8" width="4" height="6" rx="1"/></svg>
+              </button>
+              <button class="align-pos-btn" data-align-pos="center-v" title="Align Middle Vertical">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="12" x2="20" y2="12"/><rect x="7" y="6" width="4" height="12" rx="1"/><rect x="13" y="8" width="4" height="8" rx="1"/></svg>
+              </button>
+              <button class="align-pos-btn" data-align-pos="bottom" title="Align Bottom">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="20" x2="20" y2="20"/><rect x="7" y="6" width="4" height="10" rx="1"/><rect x="13" y="10" width="4" height="6" rx="1"/></svg>
+              </button>
+            </div>
+            <div class="two-fields">
+              <label class="compact-field"><span>X</span><input type="number" id="inspX" class="dark-input" /></label>
+              <label class="compact-field"><span>Y</span><input type="number" id="inspY" class="dark-input" /></label>
+            </div>
+            <div class="two-fields">
+              <label class="compact-field"><span>Deg</span><input type="number" id="inspRotate" class="dark-input" value="0" /></label>
+              <label class="compact-field"><span>Pos</span>
+                <select id="inspPosMode" class="dark-select">
+                  <option value="relative">Flow</option>
+                  <option value="absolute">Free</option>
+                </select>
+              </label>
+            </div>
+          </div>
+
+          <!-- Layout / Dimensions + Scale -->
+          <div class="insp-section">
+            <div class="insp-title">Layout &amp; Scale</div>
+            <div class="two-fields">
+              <label class="compact-field"><span>W</span><input type="number" id="inspW" class="dark-input" placeholder="auto" /></label>
+              <label class="compact-field"><span>H</span><input type="number" id="inspH" class="dark-input" placeholder="auto" /></label>
+            </div>
+            <div class="prop-row" style="margin-top:6px;margin-bottom:0;">
+              <label>Scale</label>
+              <div class="mini-stepper">
+                <button id="btnScaleDown" class="step-btn" title="Scale down 10%">−</button>
+                <span id="inspScaleLabel" class="scale-readout">100%</span>
+                <button id="btnScaleUp" class="step-btn" title="Scale up 10%">+</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Typography -->
+          <div class="insp-section" id="typographySection">
+            <div class="insp-title">Typography</div>
+            <div class="prop-row">
+              <select id="inspFontFamily" class="dark-select full">
+                <option value="">Default (Theme)</option>
+                <option value='"Inter", system-ui, sans-serif'>Inter / Sans</option>
+                <option value='"Georgia", "Times New Roman", serif'>Georgia / Serif</option>
+                <option value='"JetBrains Mono", monospace'>Monospace</option>
+              </select>
+            </div>
+            <div class="two-fields">
+              <div class="mini-stepper full">
+                <button id="btnFontDec" class="step-btn">−</button>
+                <input type="number" id="inspFontSize" step="0.5" min="6" max="120" class="dark-input num" />
+                <button id="btnFontInc" class="step-btn">+</button>
+              </div>
+              <label class="compact-field"><span>LH</span><input type="number" id="inspLineHeight" step="0.05" min="0.8" max="3" class="dark-input" /></label>
+            </div>
+            <div class="two-fields">
+              <label class="compact-field"><span>LS</span><input type="number" id="inspLetterSpacing" step="0.2" min="-5" max="20" value="0" class="dark-input" /></label>
+              <div></div>
+            </div>
+            <div class="text-style-bar">
+              <button id="btnBold" class="toggle-btn" title="Bold"><b>B</b></button>
+              <button id="btnItalic" class="toggle-btn" title="Italic"><i>I</i></button>
+              <button id="btnUnderline" class="toggle-btn" title="Underline"><u>U</u></button>
+              <button id="btnStrike" class="toggle-btn" title="Strikethrough"><s>S</s></button>
+              <div class="bar-sep"></div>
+              <button class="toggle-btn text-align-btn" data-align="left">L</button>
+              <button class="toggle-btn text-align-btn" data-align="center">C</button>
+              <button class="toggle-btn text-align-btn" data-align="right">R</button>
+              <button class="toggle-btn text-align-btn" data-align="justify">J</button>
+            </div>
+            <div class="fill-row" style="margin-top:8px;">
+              <input type="color" id="inspColor" class="swatch-input" title="Text Color" />
+              <span class="fill-label">Text Color</span>
+              <input type="text" id="inspColorHex" class="dark-input hex" maxlength="7" />
+            </div>
+          </div>
+
+          <!-- Image Contextual Actions -->
+          <div class="insp-section hidden" id="imageActionsSection">
+            <div class="insp-title">Image</div>
+            <div class="two-fields">
+              <button id="btnReplaceImage" class="btn-secondary sm" style="width:100%;">Replace</button>
+              <button id="btnCropImage" class="btn-secondary sm" style="width:100%;">Crop</button>
+            </div>
+            <input type="file" id="replaceImageInput" accept="image/*" hidden />
+          </div>
+
+          <!-- Appearance -->
+          <div class="insp-section">
+            <div class="insp-title">Appearance</div>
+            <div class="two-fields">
+              <label class="compact-field"><span>Opacity</span><input type="number" id="inspOpacity" min="0" max="100" value="100" class="dark-input" /></label>
+              <label class="compact-field"><span>Radius</span><input type="number" id="inspRadius" min="0" max="200" value="0" class="dark-input" /></label>
+            </div>
+          </div>
+
+          <!-- Fill -->
+          <div class="insp-section">
+            <div class="insp-title-row">
+              <span>Fill</span>
+              <button id="btnClearBg" class="icon-btn sm" title="Remove fill">−</button>
+            </div>
+            <div class="fill-row">
+              <input type="color" id="inspBg" class="swatch-input" />
+              <input type="text" id="inspBgHex" class="dark-input hex" placeholder="transparent" />
+            </div>
+          </div>
+
+          <!-- Stroke -->
+          <div class="insp-section">
+            <div class="insp-title-row">
+              <span>Stroke</span>
+              <button id="btnToggleStroke" class="icon-btn sm" title="Toggle border">+</button>
+            </div>
+            <div class="fill-row">
+              <input type="color" id="inspStrokeColor" class="swatch-input" value="#3b82f6" />
+              <label class="compact-field"><span>Px</span><input type="number" id="inspStrokeWidth" min="0" max="20" value="0" class="dark-input" /></label>
+            </div>
+          </div>
+
+          <!-- Effects -->
+          <div class="insp-section">
+            <div class="insp-title-row">
+              <span>Effects</span>
+              <button id="btnToggleShadow" class="icon-btn sm" title="Toggle drop shadow">+</button>
+            </div>
+            <div class="prop-row">
+              <select id="inspShadow" class="dark-select full">
+                <option value="none">No Shadow</option>
+                <option value="0 4px 14px rgba(0,0,0,0.12)">Soft Drop Shadow</option>
+                <option value="0 10px 28px rgba(0,0,0,0.22)">Elevated Card Shadow</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Export -->
+          <div class="insp-section">
+            <div class="insp-title">Export</div>
+            <button id="btnInspExport" class="btn-export full">Export PDF</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Document Tab -->
+      <div class="inspector-scroll hidden" id="documentTab">
+        <div class="insp-section">
+          <div class="insp-title">Theme Variables</div>
+          <div class="fill-row">
+            <input type="color" id="themeAccent" class="swatch-input" value="#2563eb" />
+            <span class="fill-label">Accent Color</span>
+          </div>
+          <div class="prop-row" style="margin-top:8px;">
+            <label>Status</label>
+            <span id="saveStatus" class="save-status">Saved</span>
+          </div>
+        </div>
+        <div class="insp-section">
+          <div class="insp-title">Document Actions</div>
+          <button id="btnDocPrintSide" class="btn-secondary full" style="margin-bottom:6px;">Print Document</button>
+          <button id="btnDocPrefsSide" class="btn-secondary full">Preferences</button>
+        </div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- Modal: New Document -->
+  <div id="newDocModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Create New Document</h3>
+        <button class="icon-btn modal-close" data-close="newDocModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">Choose Design Engine</label>
+        <div class="two-fields" style="margin-bottom:12px;">
+          <button class="mode-choice-btn active" data-mode="pdf-studio">
+            <strong>PDF Studio</strong>
+            <span>Multi-page PDF layout</span>
+          </button>
+          <button class="mode-choice-btn" data-mode="penpot">
+            <strong>Penpot</strong>
+            <span>Freeform vector artboards</span>
+          </button>
+        </div>
+        <label class="field-label">Document Title</label>
+        <input type="text" id="newDocTitle" class="dark-input full" placeholder="e.g., Project Proposal" />
+        <label class="field-label" style="margin-top:12px;">Starter Template</label>
+        <div class="template-grid">
+          <button class="template-card active" data-template="proposal"><strong>Executive Proposal</strong><span>Header, KPIs, callout</span></button>
+          <button class="template-card" data-template="report"><strong>Technical Report</strong><span>2-column sections</span></button>
+          <button class="template-card" data-template="resume"><strong>Modern Resume</strong><span>Clean CV layout</span></button>
+          <button class="template-card" data-template="blank"><strong>Blank A4 Page</strong><span>Empty canvas</span></button>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary modal-close" data-close="newDocModal">Cancel</button>
+        <button id="btnCreateDocConfirm" class="btn-export">Create</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Import PDF -->
+  <div id="importPdfModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Import PDF</h3>
+        <button class="icon-btn modal-close" data-close="importPdfModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="hint-text">Upload a PDF to convert its pages, text, fonts, colors, and images into editable layers.</p>
+        <input type="file" id="pdfUploadInput" accept="application/pdf" class="file-input" />
+      </div>
+      <div class="modal-footer">
+        <button class="btn-secondary modal-close" data-close="importPdfModal">Cancel</button>
+        <button id="btnImportPdfConfirm" class="btn-export">Import &amp; Convert</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Find & Replace -->
+  <div id="findModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Find &amp; Replace</h3>
+        <button class="icon-btn modal-close" data-close="findModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="prop-row" style="margin-bottom:4px;">
+          <label class="field-label" style="margin:0;">Find text</label>
+          <span id="findMatchCount" class="badge-muted">0 matches</span>
+        </div>
+        <input type="text" id="findQuery" class="dark-input full" placeholder="Search text in document..." />
+        <label class="field-label" style="margin-top:10px;">Replace with</label>
+        <input type="text" id="replaceQuery" class="dark-input full" placeholder="Replacement text..." />
+        <div class="prop-row" style="margin-top:10px;margin-bottom:0;">
+          <label for="findCase">Case sensitive</label>
+          <input type="checkbox" id="findCase" />
+        </div>
+      </div>
+      <div class="modal-footer" style="flex-wrap:wrap;">
+        <button id="btnFindNext" class="btn-secondary">Find Next</button>
+        <button id="btnReplaceOne" class="btn-secondary">Replace</button>
+        <button id="btnReplaceAll" class="btn-export">Replace All</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Watermark -->
+  <div id="watermarkModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Add Watermark</h3>
+        <button class="icon-btn modal-close" data-close="watermarkModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">Watermark Text</label>
+        <input type="text" id="wmText" class="dark-input full" value="CONFIDENTIAL" />
+        <div class="two-fields" style="margin-top:10px;">
+          <label class="compact-field"><span>Opacity %</span><input type="number" id="wmOpacity" class="dark-input" value="15" min="5" max="80" /></label>
+          <label class="compact-field"><span>Color</span><input type="color" id="wmColor" class="swatch-input" value="#64748b" /></label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnRemoveWatermark" class="btn-secondary">Remove</button>
+        <button id="btnApplyWatermark" class="btn-export">Apply to All Pages</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Signature Pad -->
+  <div id="signatureModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Draw Signature</h3>
+        <button class="icon-btn modal-close" data-close="signatureModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="hint-text">Draw your signature below and click Insert to place it on the active page.</p>
+        <canvas id="sigCanvas" width="410" height="150" class="sig-canvas"></canvas>
+      </div>
+      <div class="modal-footer">
+        <button id="btnClearSig" class="btn-secondary">Clear</button>
+        <button id="btnInsertSig" class="btn-export">Insert Signature</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Preferences -->
+  <div id="prefsModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Studio Preferences</h3>
+        <button class="icon-btn modal-close" data-close="prefsModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="prop-row">
+          <label>Smart Alignment Guides</label>
+          <input type="checkbox" id="prefGuides" checked />
+        </div>
+        <div class="prop-row">
+          <label>Show Page Grid Overlay</label>
+          <input type="checkbox" id="prefGrid" />
+        </div>
+        <div class="prop-row">
+          <label>Measurement Unit</label>
+          <select id="prefUnit" class="dark-select">
+            <option value="mm">Millimeters (mm)</option>
+            <option value="px">Pixels (px)</option>
+            <option value="in">Inches (in)</option>
+          </select>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn-export modal-close" data-close="prefsModal">Done</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Crop Image -->
+  <div id="cropModal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h3>Crop Image (%)</h3>
+        <button class="icon-btn modal-close" data-close="cropModal">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="two-fields">
+          <label class="compact-field"><span>Top %</span><input type="number" id="cropTop" min="0" max="45" value="0" class="dark-input" /></label>
+          <label class="compact-field"><span>Right %</span><input type="number" id="cropRight" min="0" max="45" value="0" class="dark-input" /></label>
+        </div>
+        <div class="two-fields">
+          <label class="compact-field"><span>Bottom %</span><input type="number" id="cropBottom" min="0" max="45" value="0" class="dark-input" /></label>
+          <label class="compact-field"><span>Left %</span><input type="number" id="cropLeft" min="0" max="45" value="0" class="dark-input" /></label>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button id="btnResetCrop" class="btn-secondary">Reset</button>
+        <button id="btnApplyCrop" class="btn-export">Apply Crop</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Layera Smooth Installer & Byte-Progress Flow -->
+  <div id="layeraInstaller" class="layera-installer hidden">
+    <div class="inst-visual-stage">
+      <div class="inst-stage-item active" id="instIconClosed">
+        <svg viewBox="0 0 24 24" fill="currentColor" width="120" height="120">
+          <path d="M12 2L3 6.5v11L12 22l9-4.5v-11L12 2zm0 2.3l6.6 3.3L12 10.9 5.4 7.6 12 4.3zM5 9.3l6 3v7.2l-6-3V9.3zm8 10.2v-7.2l6-3v7.2l-6 3z"/>
+        </svg>
+      </div>
+      <div class="inst-stage-item" id="instIconOpen">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.2" width="130" height="130">
+          <path d="M12 11L4 7.5 12 4l8 3.5L12 11z" fill="#3a3a3a"/>
+          <path d="M4 7.5l-2 3.5 8 3.5 2-3.5" fill="#2d2d2d"/>
+          <path d="M20 7.5l2 3.5-8 3.5-2-3.5" fill="#2d2d2d"/>
+          <path d="M4 12.5V18l8 4 8-4v-5.5" fill="#333333"/>
+          <line x1="12" y1="14.5" x2="12" y2="22"/>
+        </svg>
+      </div>
+      <div class="inst-stage-item" id="instLogoLayera">
+        <div class="inst-logo-wrap">
+          <img src="/logo-og.png" alt="Layera" />
+        </div>
+      </div>
+    </div>
+    <div class="inst-title" id="instTitle">Select your platform to download Layera</div>
+    <div class="inst-bar-row">
+      <div class="inst-track"><div class="inst-fill" id="instFill"></div></div>
+      <span class="inst-pct" id="instPct">0%</span>
+    </div>
+    <div class="inst-sub" id="instSub">Ready</div>
+    <div class="inst-os-row" id="instOsRow">
+      <button class="home-pill-cta blue" data-os="linux">Download Linux (.deb)</button>
+      <button class="home-pill-cta purple" data-os="windows">Download Windows</button>
+      <button class="home-pill-cta dark" data-os="macos">Download macOS</button>
+      <button class="btn-secondary" id="instCloseBtn">Back to Layera</button>
+    </div>
+  </div>
+
+  <div id="contextMenu" class="context-menu hidden" role="menu"></div>
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/templates.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

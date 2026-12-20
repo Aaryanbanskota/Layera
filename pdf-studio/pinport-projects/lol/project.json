@@ -1,0 +1,68 @@
+{
+  "slug": "lol",
+  "title": "lol",
+  "createdAt": 1797748751694,
+  "updatedAt": 1797749064534,
+  "activePageId": "page-1",
+  "pages": [
+    {
+      "id": "page-1",
+      "name": "Page 1",
+      "objects": [
+        {
+          "id": "board-1",
+          "type": "board",
+          "name": "Artboard 1",
+          "x": 321,
+          "y": 50,
+          "width": 800,
+          "height": 520,
+          "fill": "#ffffff",
+          "stroke": "#333333",
+          "strokeWidth": 1,
+          "radius": 4,
+          "opacity": 1,
+          "rotation": 0,
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "id": "rect-1",
+          "type": "rect",
+          "name": "Hero Banner",
+          "x": 365,
+          "y": 83,
+          "width": 720,
+          "height": 180,
+          "fill": "#4f46e5",
+          "stroke": "none",
+          "strokeWidth": 0,
+          "radius": 12,
+          "opacity": 1,
+          "rotation": 0,
+          "hidden": false,
+          "locked": false
+        },
+        {
+          "id": "text-1",
+          "type": "text",
+          "name": "Heading",
+          "text": "lol",
+          "x": 175,
+          "y": 185,
+          "width": 600,
+          "height": 48,
+          "fontSize": 32,
+          "fontFamily": "Inter, system-ui, sans-serif",
+          "fontWeight": "700",
+          "textAlign": "left",
+          "fill": "#ffffff",
+          "opacity": 1,
+          "rotation": 0,
+          "hidden": false,
+          "locked": false
+        }
+      ]
+    }
+  ]
+}

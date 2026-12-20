@@ -1,0 +1,28 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Layera",
+  "version": "1.0.0",
+  "identifier": "app.layera.studio",
+  "build": {
+    "frontendDist": "../pdf-studio/public"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Layera — PDF Studio & Pinport",
+        "width": 1440,
+        "height": 900,
+        "minWidth": 960,
+        "minHeight": 640,
+        "url": "http://127.0.0.1:4180"
+      }
+    ]
+  },
+  "bundle": {
+    "active": true,
+    "targets": "all",
+    "icon": [
+      "../../pdf-studio/public/logo-og.png"
+    ]
+  }
+}
