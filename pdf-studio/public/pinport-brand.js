@@ -2,7 +2,7 @@
   // Figma Color Palette, Auth-Bypass, and Bottom-Pill Toolbar for Pinport
   document.title = 'Layera Pinport | Design Studio';
   const fav = document.querySelector('link[rel="icon"]');
-  if (fav) fav.href = '/logo-og.png';
+  if (fav) fav.href = '/favicon.png';
 
   if (window.location.hash.startsWith('#/auth') || window.location.hash === '' || window.location.hash === '#/') {
     window.location.hash = '#/dashboard/recent';

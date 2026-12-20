@@ -56,7 +56,7 @@ const penpotProxy = createProxyMiddleware({
       if (ct.includes('text/html') && (req.url === '/' || req.url.startsWith('/?'))) {
         let html = responseBuffer.toString('utf8');
         html = html.replace('<title>Penpot | Full-stack design</title>', '<title>Pinport | Full-stack design</title>');
-        html = html.replace('</body>', '<script src="/pinport-brand.js?v=4" defer></script></body>');
+        html = html.replace('</body>', '<script src="/pinport-brand.js?v=5" defer></script></body>');
         return html;
       }
       return responseBuffer;

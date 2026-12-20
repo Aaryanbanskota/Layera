@@ -22,7 +22,8 @@
     "active": true,
     "targets": "all",
     "icon": [
-      "../../pdf-studio/public/logo-og.png"
+      "icons/icon.png",
+      "icons/icon.ico"
     ]
   }
 }
