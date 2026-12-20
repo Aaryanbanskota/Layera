@@ -2,6 +2,7 @@
   "enabled": false,
   "powerLevel": "pdf-edit",
   "approvalMode": "auto",
+  "retentionDays": 14,
   "permissions": {
     "pdfRead": true,
     "pdfCreate": true,

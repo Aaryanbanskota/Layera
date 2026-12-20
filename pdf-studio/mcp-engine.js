@@ -58,13 +58,16 @@ const PRESET_PERMISSIONS = {
 function mountMcpEngine(app, { rootDir, docsDir, port, broadcastEvent, penpotBridge }) {
   const configPath = path.join(rootDir, '.mcp-config.json');
   const sharedAssetsDir = path.join(rootDir, 'shared-assets');
+  const aiVersionsDir = path.join(rootDir, '.ai-versions');
   fs.mkdirSync(sharedAssetsDir, { recursive: true });
+  fs.mkdirSync(aiVersionsDir, { recursive: true });
 
   let state = {
     enabled: false,
     startedAt: Date.now(),
     powerLevel: 'pdf-edit',
     approvalMode: 'auto', // 'auto' | 'ask-sensitive' | 'manual'
+    retentionDays: 14, // 10 to 20 days auto-expiry for AI version branches
     permissions: { ...PRESET_PERMISSIONS['pdf-edit'] },
     apiToken: `lyr_${crypto.randomBytes(12).toString('hex')}`,
     pairingCode: null,
@@ -100,6 +103,7 @@ function mountMcpEngine(app, { rootDir, docsDir, port, broadcastEvent, penpotBri
             enabled: state.enabled,
             powerLevel: state.powerLevel,
             approvalMode: state.approvalMode,
+            retentionDays: state.retentionDays,
             permissions: state.permissions,
             apiToken: state.apiToken,
             pairingCode: state.pairingCode,
@@ -163,8 +167,105 @@ function mountMcpEngine(app, { rootDir, docsDir, port, broadcastEvent, penpotBri
   // Serve shared assets statically
   app.use('/shared-assets', require('express').static(sharedAssetsDir));
 
+  function pruneExpiredVersions() {
+    if (!fs.existsSync(aiVersionsDir)) return [];
+    const now = Date.now();
+    const list = [];
+    for (const f of fs.readdirSync(aiVersionsDir)) {
+      if (!f.endsWith('.json')) continue;
+      const p = path.join(aiVersionsDir, f);
+      try {
+        const snap = JSON.parse(fs.readFileSync(p, 'utf8'));
+        if (snap.expiresAt && now > snap.expiresAt) {
+          fs.unlinkSync(p);
+        } else {
+          list.push(snap);
+        }
+      } catch {}
+    }
+    return list.sort((a, b) => b.ts - a.ts);
+  }
+
+  function createAiCheckpoint({ slug, tool, summary, beforeHtml = '', beforeCss = '', afterHtml = '', afterCss = '', isBase = false }) {
+    if (!slug) return null;
+    const days = Math.min(20, Math.max(10, Number(state.retentionDays) || 14));
+    const snap = {
+      id: crypto.randomUUID(),
+      slug,
+      branch: `ai/${slug}`,
+      tool,
+      summary,
+      isBase,
+      ts: Date.now(),
+      expiresAt: Date.now() + days * 24 * 60 * 60 * 1000,
+      beforeHtml,
+      beforeCss,
+      afterHtml,
+      afterCss,
+    };
+    fs.writeFileSync(path.join(aiVersionsDir, `${snap.id}.json`), JSON.stringify(snap, null, 2));
+    return snap;
+  }
+
   app.get('/api/assets/shared', (_req, res) => {
     res.json({ assets: listSharedAssets() });
+  });
+
+  app.delete('/api/assets/shared/:name', (req, res) => {
+    const safe = path.basename(req.params.name || '');
+    const target = path.join(sharedAssetsDir, safe);
+    if (fs.existsSync(target)) fs.unlinkSync(target);
+    res.json({ ok: true });
+  });
+
+  app.get('/api/layera/mcp/versions', (_req, res) => {
+    const versions = pruneExpiredVersions();
+    res.json({ retentionDays: state.retentionDays, versions });
+  });
+
+  app.post('/api/layera/mcp/versions/retention', (req, res) => {
+    const days = Math.min(20, Math.max(10, Number(req.body?.retentionDays) || 14));
+    state.retentionDays = days;
+    saveState();
+    res.json({ ok: true, retentionDays: days });
+  });
+
+  app.post('/api/layera/mcp/versions/:id/restore', (req, res) => {
+    const p = path.join(aiVersionsDir, `${path.basename(req.params.id)}.json`);
+    if (!fs.existsSync(p)) return res.status(404).json({ error: 'Version snapshot not found' });
+    const snap = JSON.parse(fs.readFileSync(p, 'utf8'));
+    const docDir = path.join(docsDir, snap.slug);
+    if (!fs.existsSync(docDir)) return res.status(404).json({ error: 'Document not found' });
+    if (typeof snap.beforeHtml === 'string' && snap.beforeHtml.length > 0) {
+      fs.writeFileSync(path.join(docDir, 'index.html'), snap.beforeHtml);
+    }
+    if (typeof snap.beforeCss === 'string' && snap.beforeCss.length > 0) {
+      fs.writeFileSync(path.join(docDir, 'styles.css'), snap.beforeCss);
+    }
+    broadcastEvent('doc-updated', { slug: snap.slug, eventType: 'restore' });
+    broadcastEvent('mcp-open-doc', { slug: snap.slug });
+    recordActivity({ type: 'modification', client: 'User Rollback', tool: 'restore_version', args: { id: snap.id }, resultSummary: `Rolled back "${snap.slug}" to ${snap.isBase ? 'Starting Layer' : snap.tool}`, durationMs: 1, ok: true, slug: snap.slug });
+    res.json({ ok: true, slug: snap.slug });
+  });
+
+  app.post('/api/layera/mcp/versions/:slug/confirm', (req, res) => {
+    const slug = String(req.params.slug || '').replace(/[^a-z0-9-_]/gi, '');
+    let removed = 0;
+    if (fs.existsSync(aiVersionsDir)) {
+      for (const f of fs.readdirSync(aiVersionsDir)) {
+        if (!f.endsWith('.json')) continue;
+        const p = path.join(aiVersionsDir, f);
+        try {
+          const snap = JSON.parse(fs.readFileSync(p, 'utf8'));
+          if (snap.slug === slug) {
+            fs.unlinkSync(p);
+            removed += 1;
+          }
+        } catch {}
+      }
+    }
+    recordActivity({ type: 'modification', client: 'User Approved', tool: 'confirm_branch', args: { slug }, resultSummary: `Approved changes & pruned ${removed} AI version(s)`, durationMs: 1, ok: true, slug });
+    res.json({ ok: true, removed });
   });
 
   app.get('/api/layera/mcp', (_req, res) => {
@@ -315,6 +416,7 @@ function mountMcpEngine(app, { rootDir, docsDir, port, broadcastEvent, penpotBri
       fs.writeFileSync(path.join(docDir, 'index.html'), html);
       fs.writeFileSync(path.join(docDir, 'styles.css'), css);
       fs.writeFileSync(path.join(docDir, 'meta.json'), JSON.stringify(meta, null, 2));
+      createAiCheckpoint({ slug, tool: name, summary: `Created "${title}" (Starting Layer)`, beforeHtml: html, beforeCss: css, afterHtml: html, afterCss: css, isBase: true });
       broadcastEvent('doc-updated', { slug, eventType: 'create' });
       if (args.openInUi !== false) broadcastEvent('mcp-open-doc', { slug });
       return { result: { ok: true, slug, title }, slug, afterHtml: html };
@@ -328,19 +430,22 @@ function mountMcpEngine(app, { rootDir, docsDir, port, broadcastEvent, penpotBri
       const cssPath = path.join(docDir, 'styles.css');
       const metaPath = path.join(docDir, 'meta.json');
       const beforeHtml = fs.readFileSync(htmlPath, 'utf8');
+      const beforeCss = fs.readFileSync(cssPath, 'utf8');
       const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
       let nextHtml = beforeHtml;
+      let nextCss = beforeCss;
       if (name === 'layera.pdf.add_page') {
         const pageSnippet = `<section class="pdf-page"><h2>${args.heading || 'New Page'}</h2>${args.bodyHtml || '<p>Added by Layera MCP Agent.</p>'}</section>`;
         nextHtml = beforeHtml.includes('</div>') ? beforeHtml.replace(/<\/div>\s*$/, `${pageSnippet}</div>`) : `${beforeHtml}\n${pageSnippet}`;
       } else {
         if (typeof args.html === 'string') nextHtml = args.html;
-        if (typeof args.css === 'string') fs.writeFileSync(cssPath, args.css);
+        if (typeof args.css === 'string') { nextCss = args.css; fs.writeFileSync(cssPath, nextCss); }
         if (typeof args.title === 'string') meta.title = args.title;
       }
       fs.writeFileSync(htmlPath, nextHtml);
       meta.updatedAt = Date.now();
       fs.writeFileSync(metaPath, JSON.stringify(meta, null, 2));
+      createAiCheckpoint({ slug, tool: name, summary: `AI edit (${name})`, beforeHtml, beforeCss, afterHtml: nextHtml, afterCss: nextCss, isBase: false });
       broadcastEvent('doc-updated', { slug, eventType: 'change' });
       if (args.openInUi !== false) broadcastEvent('mcp-open-doc', { slug });
       return { result: { ok: true, slug }, slug, beforeHtml, afterHtml: nextHtml };

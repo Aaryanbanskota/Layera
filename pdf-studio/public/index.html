@@ -44,6 +44,10 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
           Settings
         </button>
+        <button class="mac-menu-link home-nav-btn" data-hfilter="ai-logs">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          AI Logs
+        </button>
       </div>
     </header>
 
@@ -86,6 +90,10 @@
           <button class="home-nav-btn" data-hfilter="settings">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
             Settings
+          </button>
+          <button class="home-nav-btn" data-hfilter="ai-logs">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            AI Logs
           </button>
         </div>
 
@@ -248,23 +256,47 @@
             </div>
           </div>
 
-          <div class="settings-card">
+          <div class="settings-card mcp-launch-card">
             <div class="settings-card-head">
               <div>
                 <h3>Local Layera MCP</h3>
-                <p>Allow local AI agents to create, edit, and control Layera via MCP.</p>
+                <p>Connect Claude, Cursor, VS Code, or Antigravity to your local workspace.</p>
               </div>
-              <span class="settings-version-badge" id="settingsMcpBadge">Offline</span>
+              <span class="mcp-status-pill" id="settingsMcpBadge">Offline</span>
             </div>
             <div class="settings-row">
               <div>
-                <strong>MCP Control Center</strong>
-                <div class="settings-sub">Configure power levels, session timeline, and active agent connections.</div>
+                <strong>MCP Control Center &amp; AI Branches</strong>
+                <div class="settings-sub">Manage agent permissions, approvals, tools, and rollback checkpoints.</div>
               </div>
-              <button id="btnOpenMcpPage" class="home-pill-cta purple">Open MCP</button>
+              <button id="btnOpenMcpPage" class="mcp-launch-btn">Configure MCP &rarr;</button>
             </div>
           </div>
         </div>
+      </section>
+
+      <section class="home-section hidden" id="homeAiLogsView">
+        <div class="mcp-hero-bar">
+          <div class="mcp-hero-left">
+            <div class="mcp-hero-icon">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" width="22" height="22"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+            </div>
+            <div>
+              <h3 style="margin:0;font-size:15px;">AI Logs &amp; Branch Rollback</h3>
+              <p style="margin:2px 0 0;font-size:12px;color:var(--text-muted);">Every AI edit creates a branch checkpoint. Roll back to any layer or confirm to prune.</p>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <label style="font-size:12px;color:var(--text-muted);">Auto-delete after</label>
+            <select id="aiVersionRetentionSelect" class="mac-select">
+              <option value="10">10 Days</option>
+              <option value="14">14 Days</option>
+              <option value="20">20 Days</option>
+            </select>
+            <button id="btnRefreshAiVersions" class="home-pill-cta dark">Refresh</button>
+          </div>
+        </div>
+        <div id="aiVersionsList" class="ai-versions-list">No AI branch checkpoints yet.</div>
       </section>
 
       <section class="home-section hidden" id="homeAssetsView">
@@ -276,12 +308,19 @@
       </section>
 
       <section class="home-section hidden" id="homeMcpView">
-        <div class="mcp-header-row">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <button id="btnMcpBackSettings" class="home-pill-cta dark">← Settings</button>
-            <span class="settings-version-badge" id="mcpStatusBadge">Stopped</span>
+        <div class="mcp-hero-bar">
+          <div class="mcp-hero-left">
+            <button id="btnMcpBackSettings" class="home-pill-cta dark">&larr; Settings</button>
+            <div>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <h3 style="margin:0;font-size:15px;">Layera Local MCP</h3>
+                <span class="mcp-status-pill" id="mcpStatusBadge">Stopped</span>
+              </div>
+              <p style="margin:2px 0 0;font-size:12px;color:var(--text-muted);">Local stdio &amp; HTTP JSON-RPC 2.0 server with granular permissions &amp; rollback</p>
+            </div>
           </div>
-          <div style="display:flex;align-items:center;gap:10px;">
+          <div style="display:flex;align-items:center;gap:12px;">
+            <button id="btnOpenAiLogsFromMcp" class="home-pill-cta dark">AI Logs &amp; Branches</button>
             <label class="settings-switch" title="Enable Local MCP Server">
               <input type="checkbox" id="mcpEnableToggle" />
               <span class="settings-slider"></span>

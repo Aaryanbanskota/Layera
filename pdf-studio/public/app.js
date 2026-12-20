@@ -390,7 +390,7 @@
         return;
       }
       grid.innerHTML = assets.map((a) => `
-        <div class="shared-asset-card">
+        <div class="shared-asset-card" data-asset-name="${a.name}" data-asset-url="${a.url}" data-asset-source="${a.source}">
           <div class="shared-asset-thumb"><img src="${a.url}" alt="${a.name}" /></div>
           <div class="shared-asset-name" title="${a.name}">${a.name}</div>
           <div class="shared-asset-src">${a.source}</div>
@@ -401,20 +401,81 @@
     }
   }
 
+  async function loadAiVersions() {
+    const listEl = document.getElementById('aiVersionsList');
+    const retSel = document.getElementById('aiVersionRetentionSelect');
+    if (!listEl) return;
+    try {
+      const { retentionDays, versions } = await api('/api/layera/mcp/versions');
+      if (retSel && retentionDays) retSel.value = String(retentionDays);
+      if (!versions || !versions.length) {
+        listEl.innerHTML = '<div class="hint-text">No active AI branches. When an AI agent edits or creates a document, branch checkpoints appear here for 10–20 days until you confirm them.</div>';
+        return;
+      }
+      const bySlug = {};
+      versions.forEach((v) => {
+        bySlug[v.slug] = bySlug[v.slug] || [];
+        bySlug[v.slug].push(v);
+      });
+      listEl.innerHTML = Object.entries(bySlug).map(([slug, snaps]) => `
+        <div class="ai-branch-card">
+          <div class="ai-branch-head">
+            <div>
+              <strong>${slug}</strong>
+              <span class="ai-branch-tag">branch: ai/${slug}</span>
+            </div>
+            <button class="home-pill-cta blue" data-confirm-branch="${slug}">Confirm &amp; Prune Branch</button>
+          </div>
+          ${snaps.map((s) => `
+            <div class="ai-checkpoint-row">
+              <div>
+                <strong>${s.isBase ? 'Starting Layer' : s.tool}</strong> — ${s.summary}
+                <div class="settings-sub">${new Date(s.ts).toLocaleString()} · auto-deletes ${new Date(s.expiresAt).toLocaleDateString()}</div>
+              </div>
+              <button class="home-pill-cta dark" data-restore-ver="${s.id}">Restore Layer</button>
+            </div>
+          `).join('')}
+        </div>
+      `).join('');
+
+      listEl.querySelectorAll('[data-restore-ver]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const res = await api(`/api/layera/mcp/versions/${encodeURIComponent(btn.dataset.restoreVer)}/restore`, { method: 'POST' });
+          await loadDocsList(res.slug, false);
+          showToast(`Rolled back "${res.slug}" to selected layer`);
+        });
+      });
+      listEl.querySelectorAll('[data-confirm-branch]').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+          const res = await api(`/api/layera/mcp/versions/${encodeURIComponent(btn.dataset.confirmBranch)}/confirm`, { method: 'POST' });
+          await loadAiVersions();
+          showToast(`Approved & pruned ${res.removed} AI version(s)`);
+        });
+      });
+    } catch {
+      listEl.innerHTML = '<div class="hint-text">Unable to load AI version branches.</div>';
+    }
+  }
+
   function renderHomeDashboard() {
     const isSettings = state.homeFilter === 'settings';
     const isMcp = state.homeFilter === 'mcp';
     const isAssets = state.homeFilter === 'assets';
+    const isAiLogs = state.homeFilter === 'ai-logs';
+    const hideFiles = isSettings || isMcp || isAssets || isAiLogs;
+    const hideTemplates = hideFiles || state.homeFilter === 'starred' || state.homeFilter === 'trash';
     const tplSec = document.getElementById('homeTemplatesSection');
     const filesSec = document.getElementById('homeFilesSection');
     const settingsView = document.getElementById('homeSettingsView');
     const mcpView = document.getElementById('homeMcpView');
     const assetsView = document.getElementById('homeAssetsView');
-    if (tplSec) tplSec.classList.toggle('hidden', isSettings || isMcp || isAssets);
-    if (filesSec) filesSec.classList.toggle('hidden', isSettings || isMcp || isAssets);
+    const aiLogsView = document.getElementById('homeAiLogsView');
+    if (tplSec) tplSec.classList.toggle('hidden', hideTemplates);
+    if (filesSec) filesSec.classList.toggle('hidden', hideFiles);
     if (settingsView) settingsView.classList.toggle('hidden', !isSettings);
     if (mcpView) mcpView.classList.toggle('hidden', !isMcp);
     if (assetsView) assetsView.classList.toggle('hidden', !isAssets);
+    if (aiLogsView) aiLogsView.classList.toggle('hidden', !isAiLogs);
 
     const titles = {
       all: 'Recents',
@@ -425,9 +486,11 @@
       trash: 'Trash',
       settings: 'Settings',
       mcp: 'Local MCP Control Center',
+      'ai-logs': 'AI Logs & Branch Rollback',
     };
     els.homeSectionTitle.textContent = titles[state.homeFilter] || 'Recents';
     if (isAssets) { loadSharedAssets(); return; }
+    if (isAiLogs) { loadAiVersions(); return; }
     if (isSettings || isMcp) return;
 
     const filesLabel = document.getElementById('homeFilesLabel');
@@ -3395,10 +3458,96 @@
         return;
       }
 
+      const assetCard = e.target.closest('.shared-asset-card');
+      if (assetCard) {
+        const assetUrl = assetCard.dataset.assetUrl;
+        const assetName = assetCard.dataset.assetName;
+        const isShared = assetCard.dataset.assetSource === 'Shared Library';
+        const assetMenu = [
+          { icon: 'copy', label: 'Copy Asset URL', action: async () => {
+            await navigator.clipboard.writeText(`${window.location.origin}${assetUrl}`);
+            showToast('Asset URL copied');
+          } },
+          { icon: 'edit', label: 'Open Asset in New Tab', action: () => window.open(assetUrl, '_blank') },
+        ];
+        if (isShared) {
+          assetMenu.push('sep', {
+            icon: 'del',
+            label: 'Delete Shared Asset',
+            danger: true,
+            action: async () => {
+              await api(`/api/assets/shared/${encodeURIComponent(assetName)}`, { method: 'DELETE' });
+              await loadSharedAssets();
+              showToast(`Deleted "${assetName}"`);
+            },
+          });
+        }
+        showContextMenu(e.clientX, e.clientY, assetMenu);
+        return;
+      }
+
       const tplCard = e.target.closest('.home-tpl-card');
       if (tplCard) {
         showContextMenu(e.clientX, e.clientY, [
-          { icon: 'dup', label: 'Create from Template', action: () => tplCard.click() },
+          { icon: 'dup', label: 'Create Document from Template', action: () => tplCard.click() },
+          { icon: 'edit', label: 'Open Blank PDF Studio', action: () => els.homeNewPdfBtn?.click() },
+        ]);
+        return;
+      }
+
+      if (state.homeFilter === 'trash') {
+        const trashedDocs = state.docs.filter((d) => d.trashed);
+        if (!trashedDocs.length) {
+          showContextMenu(e.clientX, e.clientY, [
+            { icon: 'front', label: 'Back to Recents', action: () => {
+              document.querySelectorAll('.home-nav-btn[data-hfilter]').forEach((b) => b.classList.toggle('active', b.dataset.hfilter === 'all'));
+              state.homeFilter = 'all';
+              renderHomeDashboard();
+            } },
+            { icon: 'edit', label: 'Settings', action: () => {
+              document.querySelectorAll('.home-nav-btn[data-hfilter]').forEach((b) => b.classList.toggle('active', b.dataset.hfilter === 'settings'));
+              state.homeFilter = 'settings';
+              renderHomeDashboard();
+            } },
+          ]);
+        } else {
+          showContextMenu(e.clientX, e.clientY, [
+            { icon: 'dup', label: 'Restore All Files', action: async () => {
+              for (const doc of trashedDocs) await api(`/api/docs/${encodeURIComponent(doc.slug)}/restore`, { method: 'POST' });
+              await loadDocsList(null, false);
+              showToast('Restored all files from Trash');
+            } },
+            'sep',
+            { icon: 'del', label: 'Clear Trash...', danger: true, action: () => document.getElementById('btnClearTrash')?.click() },
+          ]);
+        }
+        return;
+      }
+
+      if (state.homeFilter === 'assets') {
+        showContextMenu(e.clientX, e.clientY, [
+          { icon: 'rot', label: 'Refresh Asset Library', action: () => loadSharedAssets() },
+          { icon: 'edit', label: 'Open PDF Studio to Upload Assets', action: () => els.homeNewPdfBtn?.click() },
+        ]);
+        return;
+      }
+
+      if (state.homeFilter === 'penpot') {
+        showContextMenu(e.clientX, e.clientY, [
+          { icon: 'dup', label: 'Open Pinport Design Studio', action: () => { window.location.href = '/pinport/#/dashboard/recent'; } },
+          { icon: 'rot', label: 'Refresh Pinport Files', action: async () => { await loadPinportLiveFiles(); renderHomeDashboard(); } },
+        ]);
+        return;
+      }
+
+      if (state.homeFilter === 'starred') {
+        showContextMenu(e.clientX, e.clientY, [
+          { icon: 'front', label: 'Browse Recents to Star Files', action: () => {
+            document.querySelectorAll('.home-nav-btn[data-hfilter]').forEach((b) => b.classList.toggle('active', b.dataset.hfilter === 'all'));
+            state.homeFilter = 'all';
+            renderHomeDashboard();
+          } },
+          { icon: 'edit', label: 'New PDF Studio Document', action: () => els.homeNewPdfBtn?.click() },
         ]);
         return;
       }
@@ -3417,6 +3566,11 @@
           state.homeFilter = 'mcp';
           renderHomeDashboard();
           loadMcpState();
+        } },
+        { icon: 'front', label: 'AI Logs & Branches', action: () => {
+          document.querySelectorAll('.home-nav-btn[data-hfilter]').forEach((b) => b.classList.toggle('active', b.dataset.hfilter === 'ai-logs'));
+          state.homeFilter = 'ai-logs';
+          renderHomeDashboard();
         } },
       ]);
     });
@@ -3540,8 +3694,14 @@
         mcpPowerSelect.value = m.powerLevel;
       }
       if (mcpApprovalModeSelect && m.approvalMode) mcpApprovalModeSelect.value = m.approvalMode;
-      if (mcpStatusBadge) mcpStatusBadge.textContent = m.active ? `Running (${m.powerLevel})` : 'Stopped';
-      if (settingsMcpBadge) settingsMcpBadge.textContent = m.active ? 'Running' : 'Offline';
+      if (mcpStatusBadge) {
+        mcpStatusBadge.textContent = m.active ? `Running (${m.powerLevel})` : 'Stopped';
+        mcpStatusBadge.classList.toggle('running', Boolean(m.active));
+      }
+      if (settingsMcpBadge) {
+        settingsMcpBadge.textContent = m.active ? 'Running' : 'Offline';
+        settingsMcpBadge.classList.toggle('running', Boolean(m.active));
+      }
       if (btnMcpDisconnect) btnMcpDisconnect.classList.toggle('hidden', !m.active);
 
       const elStatus = document.getElementById('mcpStatStatus');
@@ -3728,6 +3888,28 @@
       showToast('MCP configuration reset');
     });
   }
+  const btnOpenAiLogsFromMcp = document.getElementById('btnOpenAiLogsFromMcp');
+  const btnRefreshAiVersions = document.getElementById('btnRefreshAiVersions');
+  const aiVersionRetentionSelect = document.getElementById('aiVersionRetentionSelect');
+  if (btnOpenAiLogsFromMcp) {
+    btnOpenAiLogsFromMcp.addEventListener('click', () => {
+      document.querySelectorAll('.home-nav-btn[data-hfilter]').forEach((b) => b.classList.toggle('active', b.dataset.hfilter === 'ai-logs'));
+      state.homeFilter = 'ai-logs';
+      renderHomeDashboard();
+    });
+  }
+  if (btnRefreshAiVersions) btnRefreshAiVersions.addEventListener('click', loadAiVersions);
+  if (aiVersionRetentionSelect) {
+    aiVersionRetentionSelect.addEventListener('change', async () => {
+      await api('/api/layera/mcp/versions/retention', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ retentionDays: Number(aiVersionRetentionSelect.value) }),
+      });
+      showToast(`AI version retention set to ${aiVersionRetentionSelect.value} days`);
+    });
+  }
+
   if (btnCopyMcpConfig && mcpConfigCode) {
     btnCopyMcpConfig.addEventListener('click', async () => {
       await navigator.clipboard.writeText(mcpConfigCode.textContent);
